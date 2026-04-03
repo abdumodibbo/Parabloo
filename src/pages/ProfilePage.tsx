@@ -49,6 +49,12 @@ export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurre
             <h2 className="text-xl font-semibold">Published posts</h2>
             <div className="flex flex-wrap gap-3">
               <Link
+                to={getPathForPage("dashboard")}
+                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
+              >
+                Dashboard
+              </Link>
+              <Link
                 to={getPathForPage("preferences")}
                 className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
               >
@@ -102,6 +108,19 @@ export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurre
         </section>
 
         <aside className="space-y-4">
+          <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+            <div className="text-sm font-medium text-white">Creator dashboard</div>
+            <p className="mt-3 text-sm leading-6 text-neutral-400">
+              See post totals, likes received, comments received, and quick publishing actions in one place.
+            </p>
+            <Link
+              to={getPathForPage("dashboard")}
+              className="mt-4 inline-flex rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
+            >
+              Open dashboard
+            </Link>
+          </div>
+
           <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
             <div className="text-sm font-medium text-white">Discovery preferences</div>
             <p className="mt-3 text-sm leading-6 text-neutral-400">

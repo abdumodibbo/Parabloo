@@ -1,4 +1,4 @@
-export type CurrentPage = "home" | "feed" | "search" | "saved" | "profile" | "preferences" | "create" | "post" | "onboarding";
+export type CurrentPage = "home" | "feed" | "search" | "saved" | "profile" | "dashboard" | "preferences" | "create" | "post" | "onboarding";
 export type QuestActionKey = "thesis" | "structure" | "counter" | "evidence" | "missing";
 
 export interface CurrentUser {

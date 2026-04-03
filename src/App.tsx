@@ -3,6 +3,7 @@ import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
 import { AuthorProfilePage } from "./pages/AuthorProfilePage";
 import { CreatePage } from "./pages/CreatePage";
+import { DashboardPage } from "./pages/DashboardPage";
 import { FeedPage } from "./pages/FeedPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
@@ -325,6 +326,14 @@ export default function ParablooPrototype() {
 
   const savedPosts = posts.filter((post) => savedIds.includes(post.id));
   const currentUserPosts = posts.filter((post) => post.username === currentUser.username);
+  const commentsCountByPost = Object.fromEntries(
+    Object.entries(commentsByPost).map(([postId, comments]) => [Number(postId), comments.length])
+  );
+  const totalLikesReceived = currentUserPosts.reduce((sum, post) => sum + post.reactions, 0);
+  const totalCommentsReceived = currentUserPosts.reduce(
+    (sum, post) => sum + (commentsCountByPost[post.id] ?? 0),
+    0
+  );
 
   return (
     <AppShell>
@@ -393,6 +402,18 @@ export default function ParablooPrototype() {
               likedCount={likedIds.length}
               setCurrentPage={setCurrentPage}
               onDeletePost={deleteOwnedPost}
+            />
+          }
+        />
+        <Route
+          path="/dashboard"
+          element={
+            <DashboardPage
+              currentUserPosts={currentUserPosts}
+              savedCount={savedIds.length}
+              totalLikesReceived={totalLikesReceived}
+              totalCommentsReceived={totalCommentsReceived}
+              commentsCountByPost={commentsCountByPost}
             />
           }
         />

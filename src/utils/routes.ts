@@ -14,6 +14,7 @@ const pagePathMap: Record<RoutedPage, string> = {
   search: "/search",
   saved: "/saved",
   profile: "/profile",
+  dashboard: "/dashboard",
   preferences: "/preferences",
   create: "/create",
   onboarding: "/onboarding",
@@ -109,6 +110,7 @@ export function getBackPath(state: unknown, fallback = "/explore"): string {
 export function getBackLabel(path: string): string {
   if (path === "/") return "Back home";
   if (path.startsWith("/author/")) return "Back to author";
+  if (path === "/dashboard") return "Back to dashboard";
   if (path.startsWith("/search")) return "Back to search";
   if (path === "/saved") return "Back to saved";
   if (path === "/profile") return "Back to profile";

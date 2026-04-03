@@ -1,11 +1,11 @@
 import { Link } from "react-router";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
-import { ArrowRight, Search, Sparkles } from "lucide-react";
+import { ArrowRight, Flame, MessageSquare, Search, Sparkles } from "lucide-react";
 import { topics } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
-import { getFollowingPosts, getPreferredTopicWeights, sortPostsFollowing, sortPostsForYou } from "../utils/discovery";
+import { getFollowingPosts, getPreferredTopicWeights, getTrendingPosts, sortPostsFollowing, sortPostsForYou } from "../utils/discovery";
 import { getSearchPath, getTopicPath } from "../utils/routes";
 
 interface FeedPageProps {
@@ -13,6 +13,7 @@ interface FeedPageProps {
   selectedInterests: string[];
   followedTopics: string[];
   followedAuthors: string[];
+  commentsCountByPost: Record<number, number>;
   savedIds: number[];
   likedIds: number[];
   onToggleSave: (id: number) => void;
@@ -27,6 +28,7 @@ export function FeedPage({
   selectedInterests,
   followedTopics,
   followedAuthors,
+  commentsCountByPost,
   savedIds,
   likedIds,
   onToggleSave,
@@ -63,6 +65,7 @@ export function FeedPage({
     .sort((left, right) => right[1] - left[1])
     .map(([topic]) => topic);
   const followingMatches = getFollowingPosts(posts, followedTopics, followedAuthors);
+  const trendingPosts = useMemo(() => getTrendingPosts(posts, commentsCountByPost), [commentsCountByPost, posts]);
 
   const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -106,6 +109,45 @@ export function FeedPage({
         </Link>
         <span className="text-neutral-500">Search keeps query and filters in the URL for refreshable links.</span>
       </div>
+
+      {trendingPosts.length > 0 && (
+        <div className="mb-6 rounded-[32px] border border-white/10 bg-white/[0.03] p-6">
+          <div className="mb-5 flex items-end justify-between gap-4">
+            <div>
+              <div className="inline-flex items-center gap-2 text-sm text-emerald-300">
+                <Flame className="h-4 w-4" /> Trending
+              </div>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight">Locally trending finance posts.</h2>
+            </div>
+            <p className="hidden max-w-xl text-sm leading-6 text-neutral-400 md:block">
+              Trending uses a simple local signal based on likes, comments, and recency across the current posts data.
+            </p>
+          </div>
+
+          <div className="grid gap-4 lg:grid-cols-3">
+            {trendingPosts.map((post) => (
+              <Link
+                key={post.id}
+                to={`/post/${post.id}`}
+                className="rounded-[28px] border border-white/10 bg-neutral-900 p-5 transition hover:border-emerald-500/20"
+              >
+                <div className="flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.topic}</span>
+                  <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-500">{post.createdAt}</span>
+                </div>
+                <h3 className="mt-4 text-lg font-semibold tracking-tight text-white">{post.title}</h3>
+                <p className="mt-3 text-sm leading-6 text-neutral-400">{post.preview}</p>
+                <div className="mt-5 flex flex-wrap gap-3 text-sm text-neutral-400">
+                  <div className="rounded-xl border border-white/10 px-3 py-2">{post.reactions} likes</div>
+                  <div className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2">
+                    <MessageSquare className="h-4 w-4" /> {commentsCountByPost[post.id] ?? 0} comments
+                  </div>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mb-6 flex flex-col gap-4 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 lg:flex-row lg:items-center lg:justify-between">
         <div>

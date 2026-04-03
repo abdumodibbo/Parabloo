@@ -421,6 +421,7 @@ export default function ParablooPrototype() {
               selectedInterests={selectedInterests}
               followedTopics={followedTopics}
               followedAuthors={followedAuthors}
+              commentsCountByPost={commentsCountByPost}
               savedIds={savedIds}
               likedIds={likedIds}
               onToggleSave={toggleSave}

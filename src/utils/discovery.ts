@@ -115,3 +115,61 @@ export function getFollowingPosts(posts: Post[], followedTopics: string[], follo
     (post) => followedTopics.includes(post.topic) || followedAuthors.includes(post.username)
   );
 }
+
+function getRecencyWeight(createdAt: string) {
+  const normalized = createdAt.trim().toLowerCase();
+
+  if (normalized === "just now") return 6;
+  if (normalized === "today") return 5;
+  if (normalized === "yesterday") return 4;
+
+  const daysAgoMatch = normalized.match(/^(\d+)\s+days?\s+ago$/);
+  if (daysAgoMatch) {
+    const daysAgo = Number(daysAgoMatch[1]);
+    return Math.max(1, 5 - daysAgo);
+  }
+
+  return 0;
+}
+
+export function getFeaturedPosts(posts: Post[], currentUsername: string, limit = 6) {
+  return [...posts]
+    .sort((left, right) => {
+      const leftScore =
+        left.reactions * 2 +
+        getRecencyWeight(left.createdAt) +
+        (left.username === currentUsername ? 3 : 0);
+      const rightScore =
+        right.reactions * 2 +
+        getRecencyWeight(right.createdAt) +
+        (right.username === currentUsername ? 3 : 0);
+
+      if (rightScore !== leftScore) {
+        return rightScore - leftScore;
+      }
+
+      return right.id - left.id;
+    })
+    .slice(0, limit);
+}
+
+export function getTrendingPosts(posts: Post[], commentsCountByPost: Record<number, number>, limit = 3) {
+  return [...posts]
+    .sort((left, right) => {
+      const leftScore =
+        left.reactions * 2 +
+        (commentsCountByPost[left.id] ?? 0) * 3 +
+        getRecencyWeight(left.createdAt);
+      const rightScore =
+        right.reactions * 2 +
+        (commentsCountByPost[right.id] ?? 0) * 3 +
+        getRecencyWeight(right.createdAt);
+
+      if (rightScore !== leftScore) {
+        return rightScore - leftScore;
+      }
+
+      return right.id - left.id;
+    })
+    .slice(0, limit);
+}

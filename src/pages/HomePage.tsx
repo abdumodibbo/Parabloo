@@ -1,8 +1,8 @@
 import { Link } from "react-router";
-import { topics, questActions } from "../data/parablooData";
+import { currentUser, topics, questActions } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
-import { getMatchingPosts, sortPostsForYou } from "../utils/discovery";
+import { getFeaturedPosts, getMatchingPosts, sortPostsForYou } from "../utils/discovery";
 import { getTopicPath } from "../utils/routes";
 
 interface HomePageProps {
@@ -24,7 +24,7 @@ export function HomePage({
   likedIds,
   setCurrentPage,
 }: HomePageProps) {
-  const featured = posts.slice(0, 6);
+  const featured = getFeaturedPosts(posts, currentUser.username);
   const personalizedPosts = sortPostsForYou(getMatchingPosts(posts, selectedInterests), selectedInterests).slice(0, 3);
 
   return (
@@ -193,16 +193,16 @@ export function HomePage({
           <div className="mb-10 flex items-end justify-between gap-6">
             <div>
               <p className="text-sm text-emerald-300">Featured posts</p>
-              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
-                What thoughtful finance content looks like.
-              </h2>
-            </div>
-            <p className="hidden max-w-xl text-sm leading-6 text-neutral-400 md:block">
-              Read breakdowns, data notes, market views, and finance research from people building their voice through structured thinking.
-            </p>
+            <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+              What thoughtful finance content looks like.
+            </h2>
           </div>
+          <p className="hidden max-w-xl text-sm leading-6 text-neutral-400 md:block">
+            Featured posts blend engagement, recency, and standout creator work from the current local feed.
+          </p>
+        </div>
 
-          <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
+        <div className="grid gap-5 lg:grid-cols-2 xl:grid-cols-3">
             {featured.map((post) => (
               <PostCard
                 key={post.id}

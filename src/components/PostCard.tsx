@@ -1,16 +1,20 @@
+import { Link, useLocation } from "react-router";
 import { Bookmark, BookmarkCheck, Heart } from "lucide-react";
 import type { Post } from "../types/parabloo";
+import { getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
 
 interface PostCardProps {
   post: Post;
-  onOpenPost: (id: number) => void;
   isSaved: boolean;
   isLiked: boolean;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
 
-export function PostCard({ post, onOpenPost, isSaved, isLiked, onToggleSave, onToggleLike }: PostCardProps) {
+export function PostCard({ post, isSaved, isLiked, onToggleSave, onToggleLike }: PostCardProps) {
+  const location = useLocation();
+  const from = getRouteFromLocation(location);
+
   return (
     <article className="rounded-[28px] border border-white/10 bg-neutral-900 p-6 transition hover:border-emerald-500/20">
       <div className="mb-4 flex flex-wrap gap-2 text-xs">
@@ -18,9 +22,13 @@ export function PostCard({ post, onOpenPost, isSaved, isLiked, onToggleSave, onT
         <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
         <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-500">{post.createdAt}</span>
       </div>
-      <button className="text-left text-xl font-semibold leading-7 tracking-tight text-white hover:text-emerald-200" onClick={() => onOpenPost(post.id)}>
+      <Link
+        to={getPostPath(post.id)}
+        state={getPostRouteState(from)}
+        className="text-left text-xl font-semibold leading-7 tracking-tight text-white hover:text-emerald-200"
+      >
         {post.title}
-      </button>
+      </Link>
       <p className="mt-3 text-sm leading-6 text-neutral-400">{post.preview}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-neutral-400">
         <div className="mr-2">

@@ -1,17 +1,21 @@
+import { Link, useLocation } from "react-router";
 import { User } from "lucide-react";
 import { currentUser } from "../data/parablooData";
 import { StatPill } from "../components/StatPill";
 import type { CurrentPage, Post } from "../types/parabloo";
+import { getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
 
 interface ProfilePageProps {
   currentUserPosts: Post[];
   savedCount: number;
   likedCount: number;
-  onOpenPost: (id: number) => void;
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function ProfilePage({ currentUserPosts, savedCount, likedCount, onOpenPost, setCurrentPage }: ProfilePageProps) {
+export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurrentPage }: ProfilePageProps) {
+  const location = useLocation();
+  const from = getRouteFromLocation(location);
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
       <div className="rounded-[32px] border border-white/10 bg-gradient-to-br from-white/5 to-transparent p-8 lg:p-10">
@@ -54,9 +58,13 @@ export function ProfilePage({ currentUserPosts, savedCount, likedCount, onOpenPo
                   <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.type}</span>
                   <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
                 </div>
-                <button className="text-left text-xl font-semibold tracking-tight text-white hover:text-emerald-200" onClick={() => onOpenPost(post.id)}>
+                <Link
+                  to={getPostPath(post.id)}
+                  state={getPostRouteState(from)}
+                  className="text-left text-xl font-semibold tracking-tight text-white hover:text-emerald-200"
+                >
                   {post.title}
-                </button>
+                </Link>
                 <p className="mt-3 text-sm leading-6 text-neutral-400">{post.preview}</p>
               </article>
             ))

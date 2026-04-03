@@ -1,6 +1,11 @@
 import type { CurrentPage } from "../types/parabloo";
 
 type RoutedPage = Exclude<CurrentPage, "post">;
+type RouteLocationLike = { pathname: string; search?: string; hash?: string };
+
+export interface PostRouteState {
+  from?: string;
+}
 
 const pagePathMap: Record<RoutedPage, string> = {
   home: "/",
@@ -19,12 +24,33 @@ export function getPostPath(id: number | string): string {
   return `/post/${id}`;
 }
 
-export function getCurrentPageFromPath(pathname: string): CurrentPage {
-  if (pathname.startsWith("/post/")) return "post";
-  if (pathname === "/explore") return "feed";
-  if (pathname === "/saved") return "saved";
-  if (pathname === "/profile") return "profile";
-  if (pathname === "/create") return "create";
-  if (pathname === "/onboarding") return "onboarding";
-  return "home";
+export function getRouteFromLocation(location: RouteLocationLike): string {
+  return `${location.pathname}${location.search ?? ""}${location.hash ?? ""}`;
+}
+
+export function getPostRouteState(from: string): PostRouteState {
+  return { from };
+}
+
+export function getBackPath(state: unknown, fallback = "/explore"): string {
+  if (
+    state &&
+    typeof state === "object" &&
+    "from" in state &&
+    typeof state.from === "string" &&
+    !state.from.startsWith("/post/")
+  ) {
+    return state.from;
+  }
+
+  return fallback;
+}
+
+export function getBackLabel(path: string): string {
+  if (path === "/") return "Back home";
+  if (path === "/saved") return "Back to saved";
+  if (path === "/profile") return "Back to profile";
+  if (path === "/create") return "Back to create";
+  if (path === "/onboarding") return "Back to onboarding";
+  return "Back to explore";
 }

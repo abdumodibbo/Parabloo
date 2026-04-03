@@ -4,7 +4,6 @@ import type { CurrentPage, Post } from "../types/parabloo";
 
 interface SavedPageProps {
   savedPosts: Post[];
-  onOpenPost: (id: number) => void;
   likedIds: number[];
   savedIds: number[];
   onToggleSave: (id: number) => void;
@@ -12,7 +11,7 @@ interface SavedPageProps {
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function SavedPage({ savedPosts, onOpenPost, likedIds, savedIds, onToggleSave, onToggleLike, setCurrentPage }: SavedPageProps) {
+export function SavedPage({ savedPosts, likedIds, savedIds, onToggleSave, onToggleLike, setCurrentPage }: SavedPageProps) {
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
       <div className="mb-8">
@@ -29,7 +28,6 @@ export function SavedPage({ savedPosts, onOpenPost, likedIds, savedIds, onToggle
             <PostCard
               key={post.id}
               post={post}
-              onOpenPost={onOpenPost}
               isSaved={savedIds.includes(post.id)}
               isLiked={likedIds.includes(post.id)}
               onToggleSave={onToggleSave}

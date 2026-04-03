@@ -1,20 +1,26 @@
+import { Link, useLocation, useNavigate } from "react-router";
 import { Bookmark, BookmarkCheck, Heart } from "lucide-react";
 import { splitParagraphs } from "../utils/text";
-import type { CurrentPage, Post } from "../types/parabloo";
+import type { Post } from "../types/parabloo";
+import { getBackLabel, getBackPath, getPostPath, getPostRouteState } from "../utils/routes";
 
 interface PostPageProps {
   post: Post | null;
   relatedPosts: Post[];
   savedIds: number[];
   likedIds: number[];
-  onOpenPost: (id: number) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
-  setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function PostPage({ post, relatedPosts, savedIds, likedIds, onOpenPost, onToggleSave, onToggleLike, setCurrentPage }: PostPageProps) {
+export function PostPage({ post, relatedPosts, savedIds, likedIds, onToggleSave, onToggleLike }: PostPageProps) {
+  const location = useLocation();
+  const navigate = useNavigate();
+
   if (!post) return null;
+
+  const backPath = getBackPath(location.state);
+  const backLabel = getBackLabel(backPath);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
@@ -64,19 +70,24 @@ export function PostPage({ post, relatedPosts, savedIds, likedIds, onOpenPost, o
             <div className="text-sm font-medium text-white">Related posts</div>
             <div className="mt-4 space-y-4">
               {relatedPosts.map((item) => (
-                <button key={item.id} onClick={() => onOpenPost(item.id)} className="block text-left">
+                <Link
+                  key={item.id}
+                  to={getPostPath(item.id)}
+                  state={getPostRouteState(backPath)}
+                  className="block text-left"
+                >
                   <div className="text-xs text-neutral-500">{item.type} · {item.topic}</div>
                   <div className="mt-1 text-sm leading-6 text-neutral-200 hover:text-emerald-200">{item.title}</div>
-                </button>
+                </Link>
               ))}
             </div>
           </div>
 
           <button
-            onClick={() => setCurrentPage("feed")}
+            onClick={() => navigate(backPath)}
             className="w-full rounded-2xl border border-white/10 px-4 py-3 text-sm text-neutral-200 hover:bg-white/5"
           >
-            Back to feed
+            {backLabel}
           </button>
         </aside>
       </div>

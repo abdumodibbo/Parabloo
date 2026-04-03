@@ -4,7 +4,6 @@ import type { CurrentPage, Post } from "../types/parabloo";
 
 interface HomePageProps {
   posts: Post[];
-  onOpenPost: (id: number) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
   savedIds: number[];
@@ -12,7 +11,7 @@ interface HomePageProps {
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function HomePage({ posts, onOpenPost, onToggleSave, onToggleLike, savedIds, likedIds, setCurrentPage }: HomePageProps) {
+export function HomePage({ posts, onToggleSave, onToggleLike, savedIds, likedIds, setCurrentPage }: HomePageProps) {
   const featured = posts.slice(0, 6);
 
   return (
@@ -158,7 +157,6 @@ export function HomePage({ posts, onOpenPost, onToggleSave, onToggleLike, savedI
               <PostCard
                 key={post.id}
                 post={post}
-                onOpenPost={onOpenPost}
                 isSaved={savedIds.includes(post.id)}
                 isLiked={likedIds.includes(post.id)}
                 onToggleSave={onToggleSave}

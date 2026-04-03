@@ -8,13 +8,12 @@ interface FeedPageProps {
   posts: Post[];
   savedIds: number[];
   likedIds: number[];
-  onOpenPost: (id: number) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function FeedPage({ posts, savedIds, likedIds, onOpenPost, onToggleSave, onToggleLike, setCurrentPage }: FeedPageProps) {
+export function FeedPage({ posts, savedIds, likedIds, onToggleSave, onToggleLike, setCurrentPage }: FeedPageProps) {
   const [selectedTopic, setSelectedTopic] = useState("All");
   const [query, setQuery] = useState("");
 
@@ -72,7 +71,6 @@ export function FeedPage({ posts, savedIds, likedIds, onOpenPost, onToggleSave, 
             <PostCard
               key={post.id}
               post={post}
-              onOpenPost={onOpenPost}
               isSaved={savedIds.includes(post.id)}
               isLiked={likedIds.includes(post.id)}
               onToggleSave={onToggleSave}

@@ -1,15 +1,16 @@
-import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
+import { Route, Routes, useNavigate, useParams } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
 import { CreatePage } from "./pages/CreatePage";
 import { FeedPage } from "./pages/FeedPage";
 import { HomePage } from "./pages/HomePage";
+import { NotFoundPage } from "./pages/NotFoundPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
 import type { CurrentPage, Post, PublishInput } from "./types/parabloo";
-import { getCurrentPageFromPath, getPathForPage, getPostPath } from "./utils/routes";
+import { getPathForPage, getPostPath } from "./utils/routes";
 import { useLocalStorageState } from "./utils/storage";
 import { makePreview, runSmokeTests } from "./utils/text";
 
@@ -19,16 +20,19 @@ interface PostRouteProps {
   posts: Post[];
   savedIds: number[];
   likedIds: number[];
-  onOpenPost: (id: number) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
-  setCurrentPage: (page: CurrentPage) => void;
 }
 
-function PostRoute({ posts, savedIds, likedIds, onOpenPost, onToggleSave, onToggleLike, setCurrentPage }: PostRouteProps) {
+function PostRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: PostRouteProps) {
   const params = useParams();
   const postId = Number(params.id);
-  const selectedPost = posts.find((post) => post.id === postId) || posts[0] || null;
+  const selectedPost = posts.find((post) => post.id === postId) || null;
+
+  if (!Number.isInteger(postId) || !selectedPost) {
+    return <NotFoundPage />;
+  }
+
   const selectedPostId = selectedPost?.id ?? postId;
   const relatedPosts = posts.filter((post) => post.id !== selectedPostId).slice(0, 3);
 
@@ -38,10 +42,8 @@ function PostRoute({ posts, savedIds, likedIds, onOpenPost, onToggleSave, onTogg
       relatedPosts={relatedPosts}
       savedIds={savedIds}
       likedIds={likedIds}
-      onOpenPost={onOpenPost}
       onToggleSave={onToggleSave}
       onToggleLike={onToggleLike}
-      setCurrentPage={setCurrentPage}
     />
   );
 }
@@ -52,12 +54,6 @@ export default function ParablooPrototype() {
   const [likedIds, setLikedIds] = useLocalStorageState("parabloo.likedIds", [1, 4]);
   const [selectedInterests, setSelectedInterests] = useLocalStorageState("parabloo.selectedInterests", ["Macroeconomics", "FX", "Policy"]);
   const navigate = useNavigate();
-  const location = useLocation();
-  const currentPage = getCurrentPageFromPath(location.pathname);
-
-  const openPost = (id: number) => {
-    navigate(getPostPath(id));
-  };
 
   const setCurrentPage = (page: CurrentPage) => {
     if (page === "post") {
@@ -109,14 +105,13 @@ export default function ParablooPrototype() {
   const currentUserPosts = posts.filter((post) => post.username === currentUser.username);
 
   return (
-    <AppShell currentPage={currentPage} setCurrentPage={setCurrentPage}>
+    <AppShell>
       <Routes>
         <Route
           path="/"
           element={
             <HomePage
               posts={posts}
-              onOpenPost={openPost}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
               savedIds={savedIds}
@@ -132,7 +127,6 @@ export default function ParablooPrototype() {
               posts={posts}
               savedIds={savedIds}
               likedIds={likedIds}
-              onOpenPost={openPost}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
               setCurrentPage={setCurrentPage}
@@ -144,7 +138,6 @@ export default function ParablooPrototype() {
           element={
             <SavedPage
               savedPosts={savedPosts}
-              onOpenPost={openPost}
               likedIds={likedIds}
               savedIds={savedIds}
               onToggleSave={toggleSave}
@@ -160,7 +153,6 @@ export default function ParablooPrototype() {
               currentUserPosts={currentUserPosts}
               savedCount={savedIds.length}
               likedCount={likedIds.length}
-              onOpenPost={openPost}
               setCurrentPage={setCurrentPage}
             />
           }
@@ -173,10 +165,8 @@ export default function ParablooPrototype() {
               posts={posts}
               savedIds={savedIds}
               likedIds={likedIds}
-              onOpenPost={openPost}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
-              setCurrentPage={setCurrentPage}
             />
           }
         />
@@ -190,7 +180,7 @@ export default function ParablooPrototype() {
             />
           }
         />
-        <Route path="*" element={<Navigate to="/" replace />} />
+        <Route path="*" element={<NotFoundPage />} />
       </Routes>
     </AppShell>
   );

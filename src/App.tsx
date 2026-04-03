@@ -9,7 +9,7 @@ import { OnboardingPage } from "./pages/OnboardingPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
-import type { CurrentPage, Post, PublishInput } from "./types/parabloo";
+import type { CommentsByPost, CurrentPage, Post, PublishInput } from "./types/parabloo";
 import { getBackPath, getPathForPage, getPostPath } from "./utils/routes";
 import { useLocalStorageState } from "./utils/storage";
 import { makePreview, runSmokeTests } from "./utils/text";
@@ -18,14 +18,25 @@ runSmokeTests();
 
 interface PostRouteProps {
   posts: Post[];
+  commentsByPost: CommentsByPost;
   savedIds: number[];
   likedIds: number[];
+  onAddComment: (postId: number, body: string) => void;
   onDeletePost: (id: number, fallbackPath?: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
 
-function PostRoute({ posts, savedIds, likedIds, onDeletePost, onToggleSave, onToggleLike }: PostRouteProps) {
+function PostRoute({
+  posts,
+  commentsByPost,
+  savedIds,
+  likedIds,
+  onAddComment,
+  onDeletePost,
+  onToggleSave,
+  onToggleLike,
+}: PostRouteProps) {
   const location = useLocation();
   const params = useParams();
   const postId = Number(params.id);
@@ -43,10 +54,12 @@ function PostRoute({ posts, savedIds, likedIds, onDeletePost, onToggleSave, onTo
     <PostPage
       post={selectedPost}
       relatedPosts={relatedPosts}
+      comments={commentsByPost[selectedPost.id] ?? []}
       savedIds={savedIds}
       likedIds={likedIds}
       isOwnedByCurrentUser={selectedPost.username === currentUser.username}
       deleteFallbackPath={deleteFallbackPath}
+      onAddComment={onAddComment}
       onDeletePost={onDeletePost}
       onToggleSave={onToggleSave}
       onToggleLike={onToggleLike}
@@ -56,6 +69,7 @@ function PostRoute({ posts, savedIds, likedIds, onDeletePost, onToggleSave, onTo
 
 export default function ParablooPrototype() {
   const [posts, setPosts] = useLocalStorageState("parabloo.posts", starterPosts);
+  const [commentsByPost, setCommentsByPost] = useLocalStorageState<CommentsByPost>("parabloo.comments", {});
   const [savedIds, setSavedIds] = useLocalStorageState("parabloo.savedIds", [2, 7]);
   const [likedIds, setLikedIds] = useLocalStorageState("parabloo.likedIds", [1, 4]);
   const [selectedInterests, setSelectedInterests] = useLocalStorageState("parabloo.selectedInterests", ["Macroeconomics", "FX", "Policy"]);
@@ -152,10 +166,47 @@ export default function ParablooPrototype() {
     setPosts((prev) => prev.filter((post) => post.id !== id));
     setSavedIds((prev) => prev.filter((savedId) => savedId !== id));
     setLikedIds((prev) => prev.filter((likedId) => likedId !== id));
+    setCommentsByPost((prev) => {
+      const nextComments = { ...prev };
+      delete nextComments[id];
+      return nextComments;
+    });
 
     if (location.pathname === getPostPath(id)) {
       navigate(fallbackPath, { replace: true });
     }
+  };
+
+  const addComment = (postId: number, body: string) => {
+    const trimmedBody = body.trim();
+
+    if (trimmedBody === "") {
+      return;
+    }
+
+    const createdAt = new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(new Date());
+
+    setCommentsByPost((prev) => {
+      const postComments = prev[postId] ?? [];
+      const nextCommentId = postComments.length > 0 ? Math.max(...postComments.map((comment) => comment.id)) + 1 : 1;
+
+      return {
+        ...prev,
+        [postId]: [
+          ...postComments,
+          {
+            id: nextCommentId,
+            author: currentUser.name,
+            username: currentUser.username,
+            body: trimmedBody,
+            createdAt,
+          },
+        ],
+      };
+    });
   };
 
   const savedPosts = posts.filter((post) => savedIds.includes(post.id));
@@ -230,8 +281,10 @@ export default function ParablooPrototype() {
           element={
             <PostRoute
               posts={posts}
+              commentsByPost={commentsByPost}
               savedIds={savedIds}
               likedIds={likedIds}
+              onAddComment={addComment}
               onDeletePost={deleteOwnedPost}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}

@@ -21,6 +21,16 @@ export interface Post {
   createdAt: string;
 }
 
+export interface Comment {
+  id: number;
+  author: string;
+  username: string;
+  body: string;
+  createdAt: string;
+}
+
+export type CommentsByPost = Record<number, Comment[]>;
+
 export interface QuestAction {
   label: string;
   title: string;

@@ -1,16 +1,20 @@
+import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Bookmark, BookmarkCheck, Heart, PenSquare, Trash2 } from "lucide-react";
+import { currentUser } from "../data/parablooData";
 import { splitParagraphs } from "../utils/text";
-import type { Post } from "../types/parabloo";
+import type { Comment, Post } from "../types/parabloo";
 import { getBackLabel, getBackPath, getEditPostPath, getPostPath, getPostRouteState } from "../utils/routes";
 
 interface PostPageProps {
   post: Post | null;
   relatedPosts: Post[];
+  comments: Comment[];
   savedIds: number[];
   likedIds: number[];
   isOwnedByCurrentUser: boolean;
   deleteFallbackPath?: string;
+  onAddComment: (postId: number, body: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
   onDeletePost: (id: number, fallbackPath?: string) => void;
@@ -19,21 +23,34 @@ interface PostPageProps {
 export function PostPage({
   post,
   relatedPosts,
+  comments,
   savedIds,
   likedIds,
   isOwnedByCurrentUser,
   deleteFallbackPath = "/profile",
+  onAddComment,
   onToggleSave,
   onToggleLike,
   onDeletePost,
 }: PostPageProps) {
   const location = useLocation();
   const navigate = useNavigate();
+  const [commentBody, setCommentBody] = useState("");
 
   if (!post) return null;
 
   const backPath = getBackPath(location.state);
   const backLabel = getBackLabel(backPath);
+  const canSubmitComment = commentBody.trim() !== "";
+
+  const handleAddComment = () => {
+    if (!canSubmitComment) {
+      return;
+    }
+
+    onAddComment(post.id, commentBody);
+    setCommentBody("");
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
@@ -85,6 +102,60 @@ export function PostPage({
               <p key={index}>{paragraph}</p>
             ))}
           </div>
+
+          <section className="mt-12 border-t border-white/10 pt-8">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <h2 className="text-xl font-semibold text-white">Comments</h2>
+                <p className="mt-1 text-sm text-neutral-400">
+                  {comments.length > 0 ? `${comments.length} conversation${comments.length === 1 ? "" : "s"} on this post` : "Start the conversation on this post."}
+                </p>
+              </div>
+            </div>
+
+            <div className="mt-6 rounded-[28px] border border-white/10 bg-white/[0.03] p-5">
+              <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-400">
+                <div className="text-neutral-200">{currentUser.name}</div>
+                <div>{currentUser.username}</div>
+              </div>
+              <textarea
+                value={commentBody}
+                onChange={(event) => setCommentBody(event.target.value)}
+                className="mt-4 min-h-[120px] w-full rounded-[24px] border border-white/10 bg-neutral-950 p-4 text-sm leading-7 text-neutral-300 outline-none placeholder:text-neutral-500"
+                placeholder="Add your comment or reaction to this post"
+              />
+              <div className="mt-4 flex items-center justify-between gap-4">
+                <p className="text-sm text-neutral-500">Comments are stored locally in this browser for now.</p>
+                <button
+                  onClick={handleAddComment}
+                  disabled={!canSubmitComment}
+                  className="rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-medium text-neutral-950 transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-60"
+                >
+                  Post comment
+                </button>
+              </div>
+            </div>
+
+            <div className="mt-6 space-y-4">
+              {comments.length > 0 ? (
+                comments.map((comment) => (
+                  <article key={comment.id} className="rounded-[28px] border border-white/10 bg-white/[0.03] p-5">
+                    <div className="flex flex-wrap items-center gap-3 text-sm text-neutral-400">
+                      <div className="text-neutral-200">{comment.author}</div>
+                      <div>{comment.username}</div>
+                      <div className="rounded-full border border-white/10 px-2.5 py-1 text-xs text-neutral-500">{comment.createdAt}</div>
+                    </div>
+                    <p className="mt-4 whitespace-pre-wrap text-sm leading-7 text-neutral-300">{comment.body}</p>
+                  </article>
+                ))
+              ) : (
+                <div className="rounded-[28px] border border-dashed border-white/10 bg-white/[0.03] p-8 text-center">
+                  <div className="text-lg font-medium text-white">No comments yet.</div>
+                  <p className="mt-2 text-sm text-neutral-400">Be the first to add a thought on this post.</p>
+                </div>
+              )}
+            </div>
+          </section>
         </article>
 
         <aside className="space-y-4">

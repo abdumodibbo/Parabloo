@@ -1,6 +1,8 @@
+import { Link } from "react-router";
 import { topics, questActions } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
+import { getTopicPath } from "../utils/routes";
 
 interface HomePageProps {
   posts: Post[];
@@ -127,13 +129,13 @@ export function HomePage({ posts, onToggleSave, onToggleLike, savedIds, likedIds
 
         <div className="flex flex-wrap gap-3">
           {topics.map((topic) => (
-            <button
+            <Link
               key={topic}
-              onClick={() => setCurrentPage("feed")}
+              to={getTopicPath(topic)}
               className="rounded-2xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-neutral-200 transition hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-white"
             >
               {topic}
-            </button>
+            </Link>
           ))}
         </div>
       </section>

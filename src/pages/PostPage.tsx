@@ -4,7 +4,7 @@ import { Bookmark, BookmarkCheck, Heart, PenSquare, Trash2 } from "lucide-react"
 import { currentUser } from "../data/parablooData";
 import { splitParagraphs } from "../utils/text";
 import type { Comment, Post } from "../types/parabloo";
-import { getBackLabel, getBackPath, getEditPostPath, getPostPath, getPostRouteState } from "../utils/routes";
+import { getBackLabel, getBackPath, getEditPostPath, getPostPath, getPostRouteState, getTopicPath } from "../utils/routes";
 
 interface PostPageProps {
   post: Post | null;
@@ -58,7 +58,12 @@ export function PostPage({
         <article className="rounded-[32px] border border-white/10 bg-neutral-900 p-8 lg:p-10">
           <div className="mb-5 flex flex-wrap gap-2 text-xs">
             <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.type}</span>
-            <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
+            <Link
+              to={getTopicPath(post.topic)}
+              className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300 transition hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-white"
+            >
+              {post.topic}
+            </Link>
             <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-500">{post.createdAt}</span>
           </div>
 

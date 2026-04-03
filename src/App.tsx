@@ -9,6 +9,8 @@ import { OnboardingPage } from "./pages/OnboardingPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
+import { TopicPage } from "./pages/TopicPage";
+import { getTopicDefinitionBySlug } from "./data/topicMetadata";
 import type { CommentsByPost, CurrentPage, Post, PublishInput } from "./types/parabloo";
 import { getBackPath, getPathForPage, getPostPath } from "./utils/routes";
 import { useLocalStorageState } from "./utils/storage";
@@ -23,6 +25,14 @@ interface PostRouteProps {
   likedIds: number[];
   onAddComment: (postId: number, body: string) => void;
   onDeletePost: (id: number, fallbackPath?: string) => void;
+  onToggleSave: (id: number) => void;
+  onToggleLike: (id: number) => void;
+}
+
+interface TopicRouteProps {
+  posts: Post[];
+  savedIds: number[];
+  likedIds: number[];
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
@@ -61,6 +71,29 @@ function PostRoute({
       deleteFallbackPath={deleteFallbackPath}
       onAddComment={onAddComment}
       onDeletePost={onDeletePost}
+      onToggleSave={onToggleSave}
+      onToggleLike={onToggleLike}
+    />
+  );
+}
+
+function TopicRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: TopicRouteProps) {
+  const params = useParams();
+  const slug = params.slug ?? "";
+  const topicDefinition = getTopicDefinitionBySlug(slug);
+
+  if (!topicDefinition) {
+    return <NotFoundPage />;
+  }
+
+  const topicPosts = posts.filter((post) => post.topic === topicDefinition.name);
+
+  return (
+    <TopicPage
+      topicDefinition={topicDefinition}
+      posts={topicPosts}
+      savedIds={savedIds}
+      likedIds={likedIds}
       onToggleSave={onToggleSave}
       onToggleLike={onToggleLike}
     />
@@ -286,6 +319,18 @@ export default function ParablooPrototype() {
               likedIds={likedIds}
               onAddComment={addComment}
               onDeletePost={deleteOwnedPost}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
+            />
+          }
+        />
+        <Route
+          path="/topic/:slug"
+          element={
+            <TopicRoute
+              posts={posts}
+              savedIds={savedIds}
+              likedIds={likedIds}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
             />

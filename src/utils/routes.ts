@@ -1,4 +1,5 @@
 import type { CurrentPage } from "../types/parabloo";
+import { topicDefinitions } from "../data/topicMetadata";
 
 type RoutedPage = Exclude<CurrentPage, "post">;
 type RouteLocationLike = { pathname: string; search?: string; hash?: string };
@@ -22,6 +23,23 @@ export function getPathForPage(page: RoutedPage): string {
 
 export function getPostPath(id: number | string): string {
   return `/post/${id}`;
+}
+
+export function getTopicPath(topic: string): string {
+  const topicMatch = topicDefinitions.find(
+    (topicDefinition) =>
+      topicDefinition.name.toLowerCase() === topic.toLowerCase() ||
+      topicDefinition.slug === topic.toLowerCase()
+  );
+
+  const slug =
+    topicMatch?.slug ??
+    topic
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-+|-+$/g, "");
+
+  return `/topic/${slug}`;
 }
 
 export function getEditPostPath(id: number | string): string {
@@ -56,5 +74,6 @@ export function getBackLabel(path: string): string {
   if (path === "/profile") return "Back to profile";
   if (path === "/create") return "Back to create";
   if (path === "/onboarding") return "Back to onboarding";
+  if (path.startsWith("/topic/")) return "Back to topic";
   return "Back to explore";
 }

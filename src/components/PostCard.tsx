@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router";
 import { Bookmark, BookmarkCheck, Heart } from "lucide-react";
 import type { Post } from "../types/parabloo";
-import { getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
+import { getPostPath, getPostRouteState, getRouteFromLocation, getTopicPath } from "../utils/routes";
 
 interface PostCardProps {
   post: Post;
@@ -19,7 +19,12 @@ export function PostCard({ post, isSaved, isLiked, onToggleSave, onToggleLike }:
     <article className="rounded-[28px] border border-white/10 bg-neutral-900 p-6 transition hover:border-emerald-500/20">
       <div className="mb-4 flex flex-wrap gap-2 text-xs">
         <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.type}</span>
-        <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
+        <Link
+          to={getTopicPath(post.topic)}
+          className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300 transition hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-white"
+        >
+          {post.topic}
+        </Link>
         <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-500">{post.createdAt}</span>
       </div>
       <Link

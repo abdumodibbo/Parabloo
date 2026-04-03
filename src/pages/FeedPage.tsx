@@ -1,8 +1,10 @@
+import { Link } from "react-router";
 import { useMemo, useState } from "react";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { topics } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
+import { getTopicPath } from "../utils/routes";
 
 interface FeedPageProps {
   posts: Post[];
@@ -46,6 +48,21 @@ export function FeedPage({ posts, savedIds, likedIds, onToggleSave, onToggleLike
             placeholder="Search posts, authors, or topics"
             className="w-full bg-transparent text-sm text-white outline-none placeholder:text-neutral-500"
           />
+        </div>
+      </div>
+
+      <div className="mb-6">
+        <div className="mb-3 text-sm text-emerald-300">Open a topic page</div>
+        <div className="flex flex-wrap gap-3">
+          {topics.map((topic) => (
+            <Link
+              key={topic}
+              to={getTopicPath(topic)}
+              className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-neutral-200 transition hover:border-emerald-500/30 hover:bg-emerald-500/10 hover:text-white"
+            >
+              {topic}
+            </Link>
+          ))}
         </div>
       </div>
 

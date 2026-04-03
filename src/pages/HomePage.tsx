@@ -2,10 +2,12 @@ import { Link } from "react-router";
 import { topics, questActions } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
+import { getMatchingPosts, sortPostsForYou } from "../utils/discovery";
 import { getTopicPath } from "../utils/routes";
 
 interface HomePageProps {
   posts: Post[];
+  selectedInterests: string[];
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
   savedIds: number[];
@@ -13,8 +15,17 @@ interface HomePageProps {
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function HomePage({ posts, onToggleSave, onToggleLike, savedIds, likedIds, setCurrentPage }: HomePageProps) {
+export function HomePage({
+  posts,
+  selectedInterests,
+  onToggleSave,
+  onToggleLike,
+  savedIds,
+  likedIds,
+  setCurrentPage,
+}: HomePageProps) {
   const featured = posts.slice(0, 6);
+  const personalizedPosts = sortPostsForYou(getMatchingPosts(posts, selectedInterests), selectedInterests).slice(0, 3);
 
   return (
     <>
@@ -139,6 +150,43 @@ export function HomePage({ posts, onToggleSave, onToggleLike, savedIds, likedIds
           ))}
         </div>
       </section>
+
+      {selectedInterests.length > 0 && personalizedPosts.length > 0 && (
+        <section className="mx-auto max-w-7xl px-6 py-16 lg:px-8">
+          <div className="mb-8 flex items-end justify-between gap-6">
+            <div>
+              <p className="text-sm text-emerald-300">For you</p>
+              <h2 className="mt-2 text-2xl font-semibold tracking-tight sm:text-3xl">
+                Personalized from your interests.
+              </h2>
+            </div>
+            <div className="hidden max-w-xl text-sm leading-6 text-neutral-400 md:block">
+              Based on {selectedInterests.join(", ")}, these posts surface topics you said you want more of.
+            </div>
+          </div>
+
+          <div className="mb-6 flex flex-wrap gap-3">
+            {selectedInterests.map((interest) => (
+              <span key={interest} className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-100">
+                {interest}
+              </span>
+            ))}
+          </div>
+
+          <div className="grid gap-5 lg:grid-cols-3">
+            {personalizedPosts.map((post) => (
+              <PostCard
+                key={post.id}
+                post={post}
+                isSaved={savedIds.includes(post.id)}
+                isLiked={likedIds.includes(post.id)}
+                onToggleSave={onToggleSave}
+                onToggleLike={onToggleLike}
+              />
+            ))}
+          </div>
+        </section>
+      )}
 
       <section className="border-y border-white/10 bg-white/[0.03]">
         <div className="mx-auto max-w-7xl px-6 py-16 lg:px-8">

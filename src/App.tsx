@@ -253,6 +253,7 @@ export default function ParablooPrototype() {
           element={
             <HomePage
               posts={posts}
+              selectedInterests={selectedInterests}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
               savedIds={savedIds}
@@ -266,6 +267,7 @@ export default function ParablooPrototype() {
           element={
             <FeedPage
               posts={posts}
+              selectedInterests={selectedInterests}
               savedIds={savedIds}
               likedIds={likedIds}
               onToggleSave={toggleSave}

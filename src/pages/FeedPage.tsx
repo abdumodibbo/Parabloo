@@ -4,10 +4,12 @@ import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { topics } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
+import { getPreferredTopicWeights, sortPostsForYou } from "../utils/discovery";
 import { getTopicPath } from "../utils/routes";
 
 interface FeedPageProps {
   posts: Post[];
+  selectedInterests: string[];
   savedIds: number[];
   likedIds: number[];
   onToggleSave: (id: number) => void;
@@ -15,19 +17,44 @@ interface FeedPageProps {
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-export function FeedPage({ posts, savedIds, likedIds, onToggleSave, onToggleLike, setCurrentPage }: FeedPageProps) {
+type FeedView = "for-you" | "all-posts";
+
+export function FeedPage({
+  posts,
+  selectedInterests,
+  savedIds,
+  likedIds,
+  onToggleSave,
+  onToggleLike,
+  setCurrentPage,
+}: FeedPageProps) {
+  const [feedView, setFeedView] = useState<FeedView>("for-you");
   const [selectedTopic, setSelectedTopic] = useState("All");
   const [query, setQuery] = useState("");
+  const preferredTopicWeights = useMemo(
+    () => getPreferredTopicWeights(selectedInterests),
+    [selectedInterests]
+  );
 
   const filteredPosts = useMemo(() => {
     const lower = query.toLowerCase().trim();
-    return posts.filter((post) => {
+    const matchingPosts = posts.filter((post) => {
       const topicMatch = selectedTopic === "All" || post.topic === selectedTopic;
       const text = `${post.title} ${post.preview} ${post.author} ${post.topic}`.toLowerCase();
       const queryMatch = lower === "" || text.includes(lower);
       return topicMatch && queryMatch;
     });
-  }, [posts, selectedTopic, query]);
+
+    if (feedView === "for-you") {
+      return sortPostsForYou(matchingPosts, selectedInterests);
+    }
+
+    return matchingPosts;
+  }, [feedView, posts, query, selectedInterests, selectedTopic]);
+
+  const matchingTopicNames = Array.from(preferredTopicWeights.entries())
+    .sort((left, right) => right[1] - left[1])
+    .map(([topic]) => topic);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
@@ -50,6 +77,58 @@ export function FeedPage({ posts, savedIds, likedIds, onToggleSave, onToggleLike
           />
         </div>
       </div>
+
+      <div className="mb-6 flex flex-col gap-4 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 lg:flex-row lg:items-center lg:justify-between">
+        <div>
+          <div className="text-sm font-medium text-white">Choose your discovery view</div>
+          <p className="mt-1 text-sm text-neutral-400">
+            {selectedInterests.length > 0
+              ? `For You ranks posts higher when they match ${selectedInterests.join(", ")}.`
+              : "Select onboarding interests to personalize the For You ranking."}
+          </p>
+        </div>
+        <div className="flex flex-wrap gap-3">
+          {[
+            { key: "for-you" as const, label: "For You" },
+            { key: "all-posts" as const, label: "All Posts" },
+          ].map((view) => (
+            <button
+              key={view.key}
+              onClick={() => setFeedView(view.key)}
+              className={`rounded-2xl px-4 py-2.5 text-sm transition ${
+                feedView === view.key
+                  ? "bg-emerald-400 text-neutral-950"
+                  : "border border-white/10 bg-white/5 text-neutral-200 hover:border-white/20 hover:bg-white/10"
+              }`}
+            >
+              {view.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {feedView === "for-you" && (
+        <div className="mb-6">
+          <div className="mb-3 text-sm text-emerald-300">Matched from your interests</div>
+          <div className="flex flex-wrap gap-3">
+            {matchingTopicNames.length > 0 ? (
+              matchingTopicNames.map((topic) => (
+                <Link
+                  key={topic}
+                  to={getTopicPath(topic)}
+                  className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-100 transition hover:opacity-90"
+                >
+                  {topic}
+                </Link>
+              ))
+            ) : (
+              <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-neutral-300">
+                Add interests in onboarding to personalize this view.
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       <div className="mb-6">
         <div className="mb-3 text-sm text-emerald-300">Open a topic page</div>
@@ -98,18 +177,24 @@ export function FeedPage({ posts, savedIds, likedIds, onToggleSave, onToggleLike
           {filteredPosts.length === 0 && (
             <div className="rounded-[28px] border border-dashed border-white/10 bg-white/[0.03] p-10 text-center">
               <div className="text-lg font-medium text-white">No posts match this view yet.</div>
-              <p className="mt-2 text-sm text-neutral-400">Try another topic or change your search.</p>
+              <p className="mt-2 text-sm text-neutral-400">
+                {feedView === "for-you"
+                  ? "Try another topic filter, search term, or adjust your onboarding interests."
+                  : "Try another topic or change your search."}
+              </p>
             </div>
           )}
         </div>
 
         <aside className="space-y-4">
           <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
-            <div className="text-sm font-medium text-white">Why creators use Parabloo</div>
+            <div className="text-sm font-medium text-white">Your discovery signal</div>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-neutral-400">
-              <li>Finance-focused readers instead of a scattered audience</li>
-              <li>Structured content types for stronger posts</li>
-              <li>Quest support before publishing</li>
+              {selectedInterests.length > 0 ? (
+                selectedInterests.map((interest) => <li key={interest}>{interest}</li>)
+              ) : (
+                <li>Choose interests in onboarding to personalize your feed.</li>
+              )}
             </ul>
           </div>
 

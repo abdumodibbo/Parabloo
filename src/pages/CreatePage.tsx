@@ -1,23 +1,55 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { PenSquare, Sparkles } from "lucide-react";
 import { contentTypes, questActions, topics } from "../data/parablooData";
 import { makePreview } from "../utils/text";
-import type { PublishInput, QuestAction, QuestActionKey } from "../types/parabloo";
+import type { Post, PublishInput, QuestAction, QuestActionKey } from "../types/parabloo";
 
 interface CreatePageProps {
-  onPublish: (input: PublishInput) => void;
+  initialPost?: Post | null;
+  onSubmit: (input: PublishInput) => void;
 }
 
-export function CreatePage({ onPublish }: CreatePageProps) {
-  const [title, setTitle] = useState("Why is the naira still weakening despite policy changes?");
-  const [type, setType] = useState("Research Note");
-  const [topic, setTopic] = useState("Economy");
-  const [body, setBody] = useState(`Policy changes do not always stabilize a currency quickly. In some cases, structural pressure, inflation expectations, and persistent FX demand can remain stronger than the immediate effect of policy action.
+const defaultDraft = {
+  title: "Why is the naira still weakening despite policy changes?",
+  type: "Research Note",
+  topic: "Economy",
+  body: `Policy changes do not always stabilize a currency quickly. In some cases, structural pressure, inflation expectations, and persistent FX demand can remain stronger than the immediate effect of policy action.
 
 A clearer version of this argument needs to answer three questions. What specific policy changes are being referred to? Why might they be insufficient in the short term? And what evidence shows that confidence has not adjusted yet?
 
-The post should then move from observation to argument by showing what is driving pressure and what conditions could change the outlook.`);
+The post should then move from observation to argument by showing what is driving pressure and what conditions could change the outlook.`,
+};
+
+function getDraftValues(post?: Post | null) {
+  if (!post) {
+    return defaultDraft;
+  }
+
+  return {
+    title: post.title,
+    type: post.type,
+    topic: post.topic,
+    body: post.body,
+  };
+}
+
+export function CreatePage({ initialPost, onSubmit }: CreatePageProps) {
+  const isEditing = Boolean(initialPost);
+  const draftValues = getDraftValues(initialPost);
+  const [title, setTitle] = useState(draftValues.title);
+  const [type, setType] = useState(draftValues.type);
+  const [topic, setTopic] = useState(draftValues.topic);
+  const [body, setBody] = useState(draftValues.body);
   const [activeQuest, setActiveQuest] = useState<QuestActionKey>("thesis");
+
+  useEffect(() => {
+    const nextDraft = getDraftValues(initialPost);
+    setTitle(nextDraft.title);
+    setType(nextDraft.type);
+    setTopic(nextDraft.topic);
+    setBody(nextDraft.body);
+    setActiveQuest("thesis");
+  }, [initialPost]);
 
   const questResult = questActions[activeQuest];
 
@@ -43,17 +75,21 @@ The post should then move from observation to argument by showing what is drivin
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
         <div>
-          <p className="text-sm text-emerald-300">Create</p>
-          <h1 className="mt-2 text-3xl font-semibold tracking-tight">Turn a rough finance thought into something worth sharing.</h1>
+          <p className="text-sm text-emerald-300">{isEditing ? "Edit" : "Create"}</p>
+          <h1 className="mt-2 text-3xl font-semibold tracking-tight">
+            {isEditing ? "Refine your post without losing your structure." : "Turn a rough finance thought into something worth sharing."}
+          </h1>
           <p className="mt-3 max-w-3xl text-sm leading-6 text-neutral-400">
-            Use Quest to sharpen your thesis, test assumptions, and build a cleaner post before you publish.
+            {isEditing
+              ? "Update your existing post, keep the same voice, and use Quest if you want to sharpen the argument before saving."
+              : "Use Quest to sharpen your thesis, test assumptions, and build a cleaner post before you publish."}
           </p>
         </div>
         <button
-          onClick={() => onPublish({ title, type, topic, body })}
+          onClick={() => onSubmit({ title, type, topic, body })}
           className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-medium text-neutral-950"
         >
-          <PenSquare className="h-4 w-4" /> Publish draft
+          <PenSquare className="h-4 w-4" /> {isEditing ? "Save changes" : "Publish draft"}
         </button>
       </div>
 

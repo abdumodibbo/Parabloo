@@ -1,19 +1,32 @@
 import { Link, useLocation, useNavigate } from "react-router";
-import { Bookmark, BookmarkCheck, Heart } from "lucide-react";
+import { Bookmark, BookmarkCheck, Heart, PenSquare, Trash2 } from "lucide-react";
 import { splitParagraphs } from "../utils/text";
 import type { Post } from "../types/parabloo";
-import { getBackLabel, getBackPath, getPostPath, getPostRouteState } from "../utils/routes";
+import { getBackLabel, getBackPath, getEditPostPath, getPostPath, getPostRouteState } from "../utils/routes";
 
 interface PostPageProps {
   post: Post | null;
   relatedPosts: Post[];
   savedIds: number[];
   likedIds: number[];
+  isOwnedByCurrentUser: boolean;
+  deleteFallbackPath?: string;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
+  onDeletePost: (id: number, fallbackPath?: string) => void;
 }
 
-export function PostPage({ post, relatedPosts, savedIds, likedIds, onToggleSave, onToggleLike }: PostPageProps) {
+export function PostPage({
+  post,
+  relatedPosts,
+  savedIds,
+  likedIds,
+  isOwnedByCurrentUser,
+  deleteFallbackPath = "/profile",
+  onToggleSave,
+  onToggleLike,
+  onDeletePost,
+}: PostPageProps) {
   const location = useLocation();
   const navigate = useNavigate();
 
@@ -49,6 +62,22 @@ export function PostPage({ post, relatedPosts, savedIds, likedIds, onToggleSave,
             >
               <Heart className={`h-4 w-4 ${likedIds.includes(post.id) ? "fill-emerald-300 text-emerald-300" : ""}`} /> {post.reactions}
             </button>
+            {isOwnedByCurrentUser && (
+              <>
+                <Link
+                  to={getEditPostPath(post.id)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-neutral-200 hover:bg-white/5"
+                >
+                  <PenSquare className="h-4 w-4" /> Edit
+                </Link>
+                <button
+                  onClick={() => onDeletePost(post.id, deleteFallbackPath)}
+                  className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-neutral-200 hover:bg-white/5"
+                >
+                  <Trash2 className="h-4 w-4" /> Delete
+                </button>
+              </>
+            )}
           </div>
 
           <div className="mt-10 space-y-6 text-[15px] leading-8 text-neutral-300">

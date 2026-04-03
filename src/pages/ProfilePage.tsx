@@ -1,18 +1,19 @@
 import { Link, useLocation } from "react-router";
-import { User } from "lucide-react";
+import { PenSquare, Trash2, User } from "lucide-react";
 import { currentUser } from "../data/parablooData";
 import { StatPill } from "../components/StatPill";
 import type { CurrentPage, Post } from "../types/parabloo";
-import { getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
+import { getEditPostPath, getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
 
 interface ProfilePageProps {
   currentUserPosts: Post[];
   savedCount: number;
   likedCount: number;
   setCurrentPage: (page: CurrentPage) => void;
+  onDeletePost: (id: number, fallbackPath?: string) => void;
 }
 
-export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurrentPage }: ProfilePageProps) {
+export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurrentPage, onDeletePost }: ProfilePageProps) {
   const location = useLocation();
   const from = getRouteFromLocation(location);
 
@@ -54,9 +55,25 @@ export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurre
           {currentUserPosts.length > 0 ? (
             currentUserPosts.map((post) => (
               <article key={post.id} className="rounded-[28px] border border-white/10 bg-neutral-900 p-6">
-                <div className="mb-3 flex flex-wrap gap-2 text-xs">
-                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.type}</span>
-                  <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
+                <div className="mb-4 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
+                  <div className="flex flex-wrap gap-2 text-xs">
+                    <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.type}</span>
+                    <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    <Link
+                      to={getEditPostPath(post.id)}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
+                    >
+                      <PenSquare className="h-4 w-4" /> Edit
+                    </Link>
+                    <button
+                      onClick={() => onDeletePost(post.id, "/profile")}
+                      className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
+                    >
+                      <Trash2 className="h-4 w-4" /> Delete
+                    </button>
+                  </div>
                 </div>
                 <Link
                   to={getPostPath(post.id)}

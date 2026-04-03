@@ -1,4 +1,4 @@
-import { Route, Routes, useNavigate, useParams } from "react-router";
+import { Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
 import { CreatePage } from "./pages/CreatePage";
@@ -10,7 +10,7 @@ import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
 import type { CurrentPage, Post, PublishInput } from "./types/parabloo";
-import { getPathForPage, getPostPath } from "./utils/routes";
+import { getBackPath, getPathForPage, getPostPath } from "./utils/routes";
 import { useLocalStorageState } from "./utils/storage";
 import { makePreview, runSmokeTests } from "./utils/text";
 
@@ -20,11 +20,13 @@ interface PostRouteProps {
   posts: Post[];
   savedIds: number[];
   likedIds: number[];
+  onDeletePost: (id: number, fallbackPath?: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
 
-function PostRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: PostRouteProps) {
+function PostRoute({ posts, savedIds, likedIds, onDeletePost, onToggleSave, onToggleLike }: PostRouteProps) {
+  const location = useLocation();
   const params = useParams();
   const postId = Number(params.id);
   const selectedPost = posts.find((post) => post.id === postId) || null;
@@ -35,6 +37,7 @@ function PostRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: Po
 
   const selectedPostId = selectedPost?.id ?? postId;
   const relatedPosts = posts.filter((post) => post.id !== selectedPostId).slice(0, 3);
+  const deleteFallbackPath = getBackPath(location.state, "/profile");
 
   return (
     <PostPage
@@ -42,6 +45,9 @@ function PostRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: Po
       relatedPosts={relatedPosts}
       savedIds={savedIds}
       likedIds={likedIds}
+      isOwnedByCurrentUser={selectedPost.username === currentUser.username}
+      deleteFallbackPath={deleteFallbackPath}
+      onDeletePost={onDeletePost}
       onToggleSave={onToggleSave}
       onToggleLike={onToggleLike}
     />
@@ -53,7 +59,15 @@ export default function ParablooPrototype() {
   const [savedIds, setSavedIds] = useLocalStorageState("parabloo.savedIds", [2, 7]);
   const [likedIds, setLikedIds] = useLocalStorageState("parabloo.likedIds", [1, 4]);
   const [selectedInterests, setSelectedInterests] = useLocalStorageState("parabloo.selectedInterests", ["Macroeconomics", "FX", "Policy"]);
+  const location = useLocation();
   const navigate = useNavigate();
+  const editParam = location.pathname === "/create" ? new URLSearchParams(location.search).get("edit") : null;
+  const editingPostId = editParam ? Number(editParam) : NaN;
+  const editingPost =
+    editParam && Number.isInteger(editingPostId)
+      ? posts.find((post) => post.id === editingPostId && post.username === currentUser.username) ?? null
+      : null;
+  const hasEditIntent = editParam !== null;
 
   const setCurrentPage = (page: CurrentPage) => {
     if (page === "post") {
@@ -80,25 +94,69 @@ export default function ParablooPrototype() {
     );
   };
 
-  const publishPost = ({ title, type, topic, body }: PublishInput) => {
-    const newId = Math.max(...posts.map((post) => post.id)) + 1;
+  const submitPost = ({ title, type, topic, body }: PublishInput) => {
     const cleanedBody = body.trim();
-    const preview = makePreview(cleanedBody, 145);
+    const nextTitle = title.trim() || "Untitled post";
+    const nextBody = cleanedBody || "Draft body";
+    const preview = makePreview(nextBody, 145);
+
+    if (editingPost) {
+      setPosts((prev) =>
+        prev.map((post) =>
+          post.id === editingPost.id
+            ? {
+                ...post,
+                type,
+                topic,
+                title: nextTitle,
+                preview,
+                body: nextBody,
+              }
+            : post
+        )
+      );
+      navigate(getPostPath(editingPost.id));
+      return;
+    }
+
+    const newId = Math.max(...posts.map((post) => post.id)) + 1;
     const newPost = {
       id: newId,
       type,
       topic,
-      title: title.trim() || "Untitled post",
+      title: nextTitle,
       preview,
       author: currentUser.name,
       username: currentUser.username,
-      body: cleanedBody || "Draft body",
+      body: nextBody,
       reactions: 0,
       createdAt: "Just now",
     };
 
     setPosts((prev) => [newPost, ...prev]);
     navigate(getPostPath(newId));
+  };
+
+  const deleteOwnedPost = (id: number, fallbackPath = "/profile") => {
+    const ownedPost = posts.find((post) => post.id === id && post.username === currentUser.username);
+
+    if (!ownedPost) {
+      return;
+    }
+
+    const confirmed = window.confirm(`Delete "${ownedPost.title}"? This action cannot be undone.`);
+
+    if (!confirmed) {
+      return;
+    }
+
+    setPosts((prev) => prev.filter((post) => post.id !== id));
+    setSavedIds((prev) => prev.filter((savedId) => savedId !== id));
+    setLikedIds((prev) => prev.filter((likedId) => likedId !== id));
+
+    if (location.pathname === getPostPath(id)) {
+      navigate(fallbackPath, { replace: true });
+    }
   };
 
   const savedPosts = posts.filter((post) => savedIds.includes(post.id));
@@ -154,10 +212,20 @@ export default function ParablooPrototype() {
               savedCount={savedIds.length}
               likedCount={likedIds.length}
               setCurrentPage={setCurrentPage}
+              onDeletePost={deleteOwnedPost}
             />
           }
         />
-        <Route path="/create" element={<CreatePage onPublish={publishPost} />} />
+        <Route
+          path="/create"
+          element={
+            hasEditIntent && !editingPost ? (
+              <NotFoundPage />
+            ) : (
+              <CreatePage key={editingPost?.id ?? "new"} initialPost={editingPost} onSubmit={submitPost} />
+            )
+          }
+        />
         <Route
           path="/post/:id"
           element={
@@ -165,6 +233,7 @@ export default function ParablooPrototype() {
               posts={posts}
               savedIds={savedIds}
               likedIds={likedIds}
+              onDeletePost={deleteOwnedPost}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
             />

@@ -24,6 +24,10 @@ export function getPostPath(id: number | string): string {
   return `/post/${id}`;
 }
 
+export function getEditPostPath(id: number | string): string {
+  return `/create?edit=${id}`;
+}
+
 export function getRouteFromLocation(location: RouteLocationLike): string {
   return `${location.pathname}${location.search ?? ""}${location.hash ?? ""}`;
 }

@@ -6,9 +6,10 @@ import { getPathForPage } from "../utils/routes";
 
 interface AppShellProps {
   children: ReactNode;
+  unreadActivityCount?: number;
 }
 
-export function AppShell({ children }: AppShellProps) {
+export function AppShell({ children, unreadActivityCount = 0 }: AppShellProps) {
   const navItems: Array<{ page: Exclude<CurrentPage, "post" | "onboarding">; label: string; icon: typeof Home }> = [
     { page: "home", label: "Home", icon: Home },
     { page: "feed", label: "Explore", icon: Compass },
@@ -46,7 +47,12 @@ export function AppShell({ children }: AppShellProps) {
                     }`
                   }
                 >
-                  {item.label}
+                  <span>{item.label}</span>
+                  {item.page === "activity" && unreadActivityCount > 0 && (
+                    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1.5 py-0.5 text-xs font-semibold text-neutral-950">
+                      {unreadActivityCount}
+                    </span>
+                  )}
                 </NavLink>
               );
             })}
@@ -83,7 +89,13 @@ export function AppShell({ children }: AppShellProps) {
                     }`
                   }
                 >
-                  <Icon className="h-4 w-4" /> {item.label}
+                  <Icon className="h-4 w-4" />
+                  <span>{item.label}</span>
+                  {item.page === "activity" && unreadActivityCount > 0 && (
+                    <span className="inline-flex min-w-5 items-center justify-center rounded-full bg-emerald-400 px-1.5 py-0.5 text-xs font-semibold text-neutral-950">
+                      {unreadActivityCount}
+                    </span>
+                  )}
                 </NavLink>
               );
             })}

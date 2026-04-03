@@ -1,8 +1,10 @@
+import { useEffect } from "react";
 import { Bell, Heart, MessageSquare, UserPlus } from "lucide-react";
 import type { ActivityItem } from "../types/parabloo";
 
 interface ActivityPageProps {
   activities: ActivityItem[];
+  onMarkActivitiesRead: (activityIds: number[]) => void;
 }
 
 function getActivityIcon(type: ActivityItem["type"]) {
@@ -45,8 +47,15 @@ function getActivityDescription(activity: ActivityItem) {
   return "New follow on your author profile";
 }
 
-export function ActivityPage({ activities }: ActivityPageProps) {
+export function ActivityPage({ activities, onMarkActivitiesRead }: ActivityPageProps) {
   const orderedActivities = [...activities].sort((left, right) => right.createdAtMs - left.createdAtMs);
+  const unreadActivityIds = orderedActivities.filter((activity) => !activity.isRead).map((activity) => activity.id);
+
+  useEffect(() => {
+    if (unreadActivityIds.length > 0) {
+      onMarkActivitiesRead(unreadActivityIds);
+    }
+  }, [onMarkActivitiesRead, unreadActivityIds]);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
@@ -58,10 +67,18 @@ export function ActivityPage({ activities }: ActivityPageProps) {
             <p className="mt-4 max-w-2xl text-sm leading-6 text-neutral-300">
               This feed captures comments, likes, and author-profile follows recorded in this browser as you use the app.
             </p>
+            <p className="mt-3 text-sm text-neutral-400">
+              Opening this page marks visible activity as read.
+            </p>
           </div>
 
-          <div className="rounded-[28px] border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-sm text-emerald-100">
-            {orderedActivities.length} activity item{orderedActivities.length === 1 ? "" : "s"}
+          <div className="flex flex-wrap gap-3 text-sm">
+            <div className="rounded-[28px] border border-emerald-500/20 bg-emerald-500/10 px-5 py-4 text-emerald-100">
+              {orderedActivities.length} activity item{orderedActivities.length === 1 ? "" : "s"}
+            </div>
+            <div className="rounded-[28px] border border-white/10 bg-white/5 px-5 py-4 text-neutral-300">
+              {unreadActivityIds.length} unread
+            </div>
           </div>
         </div>
       </div>
@@ -73,18 +90,36 @@ export function ActivityPage({ activities }: ActivityPageProps) {
               const Icon = getActivityIcon(activity.type);
 
               return (
-                <article key={activity.id} className="rounded-[28px] border border-white/10 bg-neutral-900 p-6">
+                <article
+                  key={activity.id}
+                  className={`rounded-[28px] border p-6 transition ${
+                    activity.isRead
+                      ? "border-white/10 bg-neutral-900"
+                      : "border-emerald-500/20 bg-emerald-500/[0.08]"
+                  }`}
+                >
                   <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
                     <div className="flex items-start gap-4">
-                      <div className="flex h-11 w-11 items-center justify-center rounded-2xl border border-white/10 bg-white/5 text-emerald-300">
+                      <div
+                        className={`flex h-11 w-11 items-center justify-center rounded-2xl text-emerald-300 ${
+                          activity.isRead ? "border border-white/10 bg-white/5" : "border border-emerald-500/30 bg-emerald-500/10"
+                        }`}
+                      >
                         <Icon className="h-5 w-5" />
                       </div>
                       <div>
-                        <div className="inline-flex rounded-full border border-white/10 px-3 py-1 text-xs uppercase tracking-[0.18em] text-neutral-400">
+                        <div
+                          className={`inline-flex rounded-full px-3 py-1 text-xs uppercase tracking-[0.18em] ${
+                            activity.isRead
+                              ? "border border-white/10 text-neutral-400"
+                              : "border border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                          }`}
+                        >
                           {getActivityLabel(activity)}
                         </div>
                         <h2 className="mt-3 text-lg font-semibold text-white">{getActivityDescription(activity)}</h2>
                         <p className="mt-2 text-sm text-neutral-400">{activity.createdAt}</p>
+                        {!activity.isRead && <p className="mt-2 text-xs uppercase tracking-[0.18em] text-emerald-300">Unread</p>}
                       </div>
                     </div>
                   </div>

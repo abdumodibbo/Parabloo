@@ -35,6 +35,7 @@ export interface ActivityItem {
   type: ActivityType;
   createdAt: string;
   createdAtMs: number;
+  isRead: boolean;
   postTitle?: string;
   authorName?: string;
   authorUsername?: string;

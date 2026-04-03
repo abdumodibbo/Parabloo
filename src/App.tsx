@@ -197,6 +197,7 @@ export default function ParablooPrototype() {
         type,
         createdAt,
         createdAtMs,
+        isRead: false,
         postTitle: options.postTitle,
         authorName: options.authorName,
         authorUsername: options.authorUsername,
@@ -365,6 +366,7 @@ export default function ParablooPrototype() {
 
   const savedPosts = posts.filter((post) => savedIds.includes(post.id));
   const currentUserPosts = posts.filter((post) => post.username === currentUser.username);
+  const unreadActivityCount = activities.filter((activity) => !activity.isRead).length;
   const commentsCountByPost = Object.fromEntries(
     Object.entries(commentsByPost).map(([postId, comments]) => [Number(postId), comments.length])
   );
@@ -373,9 +375,29 @@ export default function ParablooPrototype() {
     (sum, post) => sum + (commentsCountByPost[post.id] ?? 0),
     0
   );
+  const markActivitiesRead = (activityIds: number[]) => {
+    if (activityIds.length === 0) {
+      return;
+    }
+
+    const activityIdSet = new Set(activityIds);
+    setActivities((prev) => {
+      let changed = false;
+      const nextActivities = prev.map((activity) => {
+        if (!activity.isRead && activityIdSet.has(activity.id)) {
+          changed = true;
+          return { ...activity, isRead: true };
+        }
+
+        return activity;
+      });
+
+      return changed ? nextActivities : prev;
+    });
+  };
 
   return (
-    <AppShell>
+    <AppShell unreadActivityCount={unreadActivityCount}>
       <Routes>
         <Route
           path="/"
@@ -420,7 +442,10 @@ export default function ParablooPrototype() {
             />
           }
         />
-        <Route path="/activity" element={<ActivityPage activities={activities} />} />
+        <Route
+          path="/activity"
+          element={<ActivityPage activities={activities} onMarkActivitiesRead={markActivitiesRead} />}
+        />
         <Route
           path="/search"
           element={

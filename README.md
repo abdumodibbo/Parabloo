@@ -1,73 +1,95 @@
-# React + TypeScript + Vite
+# Parabloo
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Parabloo is a React + TypeScript publishing prototype for emerging finance thinkers. It gives creators a cleaner place to write, structure, discover, and share finance ideas across topics like markets, investing, policy, business, and macroeconomics.
 
-Currently, two official plugins are available:
+Live URL: [https://parabloo.vercel.app](https://parabloo.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+## Current Stack
 
-## React Compiler
+- React
+- TypeScript
+- Vite
+- Tailwind CSS
+- React Router
+- Lucide React
+- Vercel
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Main Current Features
 
-## Expanding the ESLint configuration
+- Home, Explore, Search, Saved, Profile, Dashboard, Activity, Preferences, Create, and Onboarding flows
+- Real client-side routing for posts, topics, authors, search, activity, dashboard, and profile views
+- Create, edit, delete, and autosave draft support for the current user's posts
+- Post comments with local persistence
+- Topic pages and author pages for content discovery
+- Personalized discovery based on selected interests
+- Follow/unfollow for topics and authors, including a Following view
+- Activity feed with unread tracking and notification badge
+- Featured posts on Home and trending posts on Explore
+- Copy-link sharing for post pages and post cards
+- Deployment-ready Vercel setup for SPA deep links
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Local Persistence
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+The current version is frontend-only and uses `localStorage` for persistence. That includes data such as:
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
+- posts
+- saved posts
+- likes
+- selected interests
+- draft autosaves
+- comments
+- follows
+- activity feed and unread state
 
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+Because of that, data is stored per browser/device and is not shared across users yet.
+
+## Run Locally
+
+From this project folder:
+
+```powershell
+npm install
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+Then open the local URL Vite prints in the terminal, typically:
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
-
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```text
+http://127.0.0.1:5173/
 ```
+
+## Production Build
+
+To build the app for production:
+
+```powershell
+npm run build
+```
+
+To preview the production build locally:
+
+```powershell
+npm run preview
+```
+
+## Main Routes
+
+- `/`
+- `/explore`
+- `/search`
+- `/saved`
+- `/profile`
+- `/dashboard`
+- `/activity`
+- `/preferences`
+- `/create`
+- `/post/:id`
+- `/topic/:slug`
+- `/author/:username`
+- `/onboarding`
+
+## Deployment Notes
+
+- The app is configured for Vercel deployment.
+- `vercel.json` includes a rewrite so client-side routes continue to work on refresh and direct URL visits.
+- The app is currently deployed at [https://parabloo.vercel.app](https://parabloo.vercel.app).

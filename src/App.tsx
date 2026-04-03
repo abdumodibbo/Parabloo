@@ -1,6 +1,7 @@
 import { Route, Routes, useLocation, useNavigate, useParams } from "react-router";
 import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
+import { AuthorProfilePage } from "./pages/AuthorProfilePage";
 import { CreatePage } from "./pages/CreatePage";
 import { FeedPage } from "./pages/FeedPage";
 import { HomePage } from "./pages/HomePage";
@@ -12,8 +13,8 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
 import { TopicPage } from "./pages/TopicPage";
 import { getTopicDefinitionBySlug } from "./data/topicMetadata";
-import type { CommentsByPost, CurrentPage, Post, PublishInput } from "./types/parabloo";
-import { getBackPath, getPathForPage, getPostPath } from "./utils/routes";
+import type { CommentsByPost, CurrentPage, FollowedAuthors, FollowedTopics, Post, PublishInput } from "./types/parabloo";
+import { getBackPath, getPathForPage, getPostPath, normalizeUsername } from "./utils/routes";
 import { useLocalStorageState } from "./utils/storage";
 import { makePreview, runSmokeTests } from "./utils/text";
 
@@ -22,18 +23,34 @@ runSmokeTests();
 interface PostRouteProps {
   posts: Post[];
   commentsByPost: CommentsByPost;
+  followedTopics: FollowedTopics;
+  followedAuthors: FollowedAuthors;
   savedIds: number[];
   likedIds: number[];
   onAddComment: (postId: number, body: string) => void;
   onDeletePost: (id: number, fallbackPath?: string) => void;
+  onToggleAuthorFollow: (username: string) => void;
+  onToggleTopicFollow: (topic: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
 
 interface TopicRouteProps {
   posts: Post[];
+  followedTopics: FollowedTopics;
   savedIds: number[];
   likedIds: number[];
+  onToggleTopicFollow: (topic: string) => void;
+  onToggleSave: (id: number) => void;
+  onToggleLike: (id: number) => void;
+}
+
+interface AuthorRouteProps {
+  posts: Post[];
+  followedAuthors: FollowedAuthors;
+  savedIds: number[];
+  likedIds: number[];
+  onToggleAuthorFollow: (username: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
@@ -41,10 +58,14 @@ interface TopicRouteProps {
 function PostRoute({
   posts,
   commentsByPost,
+  followedTopics,
+  followedAuthors,
   savedIds,
   likedIds,
   onAddComment,
   onDeletePost,
+  onToggleAuthorFollow,
+  onToggleTopicFollow,
   onToggleSave,
   onToggleLike,
 }: PostRouteProps) {
@@ -69,16 +90,20 @@ function PostRoute({
       savedIds={savedIds}
       likedIds={likedIds}
       isOwnedByCurrentUser={selectedPost.username === currentUser.username}
+      isFollowingAuthor={followedAuthors.includes(selectedPost.username)}
+      isFollowingTopic={followedTopics.includes(selectedPost.topic)}
       deleteFallbackPath={deleteFallbackPath}
       onAddComment={onAddComment}
       onDeletePost={onDeletePost}
+      onToggleAuthorFollow={onToggleAuthorFollow}
+      onToggleTopicFollow={onToggleTopicFollow}
       onToggleSave={onToggleSave}
       onToggleLike={onToggleLike}
     />
   );
 }
 
-function TopicRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: TopicRouteProps) {
+function TopicRoute({ posts, followedTopics, savedIds, likedIds, onToggleTopicFollow, onToggleSave, onToggleLike }: TopicRouteProps) {
   const params = useParams();
   const slug = params.slug ?? "";
   const topicDefinition = getTopicDefinitionBySlug(slug);
@@ -93,8 +118,44 @@ function TopicRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: T
     <TopicPage
       topicDefinition={topicDefinition}
       posts={topicPosts}
+      isFollowingTopic={followedTopics.includes(topicDefinition.name)}
       savedIds={savedIds}
       likedIds={likedIds}
+      onToggleTopicFollow={onToggleTopicFollow}
+      onToggleSave={onToggleSave}
+      onToggleLike={onToggleLike}
+    />
+  );
+}
+
+function AuthorRoute({
+  posts,
+  followedAuthors,
+  savedIds,
+  likedIds,
+  onToggleAuthorFollow,
+  onToggleSave,
+  onToggleLike,
+}: AuthorRouteProps) {
+  const params = useParams();
+  const authorParam = params.username ?? "";
+  const authorPosts = posts.filter((post) => normalizeUsername(post.username) === authorParam.toLowerCase());
+  const author = authorPosts[0] ?? null;
+
+  if (!author) {
+    return <NotFoundPage />;
+  }
+
+  return (
+    <AuthorProfilePage
+      authorName={author.author}
+      authorUsername={author.username}
+      authorPosts={authorPosts}
+      savedIds={savedIds}
+      likedIds={likedIds}
+      isCurrentUser={author.username === currentUser.username}
+      isFollowingAuthor={followedAuthors.includes(author.username)}
+      onToggleAuthorFollow={onToggleAuthorFollow}
       onToggleSave={onToggleSave}
       onToggleLike={onToggleLike}
     />
@@ -104,6 +165,8 @@ function TopicRoute({ posts, savedIds, likedIds, onToggleSave, onToggleLike }: T
 export default function ParablooPrototype() {
   const [posts, setPosts] = useLocalStorageState("parabloo.posts", starterPosts);
   const [commentsByPost, setCommentsByPost] = useLocalStorageState<CommentsByPost>("parabloo.comments", {});
+  const [followedTopics, setFollowedTopics] = useLocalStorageState<FollowedTopics>("parabloo.followedTopics", []);
+  const [followedAuthors, setFollowedAuthors] = useLocalStorageState<FollowedAuthors>("parabloo.followedAuthors", []);
   const [savedIds, setSavedIds] = useLocalStorageState("parabloo.savedIds", [2, 7]);
   const [likedIds, setLikedIds] = useLocalStorageState("parabloo.likedIds", [1, 4]);
   const [selectedInterests, setSelectedInterests] = useLocalStorageState("parabloo.selectedInterests", ["Macroeconomics", "FX", "Policy"]);
@@ -139,6 +202,22 @@ export default function ParablooPrototype() {
           ? { ...post, reactions: liked ? Math.max(post.reactions - 1, 0) : post.reactions + 1 }
           : post
       )
+    );
+  };
+
+  const toggleTopicFollow = (topic: string) => {
+    setFollowedTopics((prev) =>
+      prev.includes(topic) ? prev.filter((item) => item !== topic) : [...prev, topic]
+    );
+  };
+
+  const toggleAuthorFollow = (username: string) => {
+    if (username === currentUser.username) {
+      return;
+    }
+
+    setFollowedAuthors((prev) =>
+      prev.includes(username) ? prev.filter((item) => item !== username) : [...prev, username]
     );
   };
 
@@ -269,6 +348,8 @@ export default function ParablooPrototype() {
             <FeedPage
               posts={posts}
               selectedInterests={selectedInterests}
+              followedTopics={followedTopics}
+              followedAuthors={followedAuthors}
               savedIds={savedIds}
               likedIds={likedIds}
               onToggleSave={toggleSave}
@@ -327,10 +408,14 @@ export default function ParablooPrototype() {
             <PostRoute
               posts={posts}
               commentsByPost={commentsByPost}
+              followedTopics={followedTopics}
+              followedAuthors={followedAuthors}
               savedIds={savedIds}
               likedIds={likedIds}
               onAddComment={addComment}
               onDeletePost={deleteOwnedPost}
+              onToggleAuthorFollow={toggleAuthorFollow}
+              onToggleTopicFollow={toggleTopicFollow}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
             />
@@ -341,8 +426,24 @@ export default function ParablooPrototype() {
           element={
             <TopicRoute
               posts={posts}
+              followedTopics={followedTopics}
               savedIds={savedIds}
               likedIds={likedIds}
+              onToggleTopicFollow={toggleTopicFollow}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
+            />
+          }
+        />
+        <Route
+          path="/author/:username"
+          element={
+            <AuthorRoute
+              posts={posts}
+              followedAuthors={followedAuthors}
+              savedIds={savedIds}
+              likedIds={likedIds}
+              onToggleAuthorFollow={toggleAuthorFollow}
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
             />

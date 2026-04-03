@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { FollowButton } from "../components/FollowButton";
 import { topicDefinitions, type TopicDefinition } from "../data/topicMetadata";
 import { PostCard } from "../components/PostCard";
 import type { Post } from "../types/parabloo";
@@ -7,13 +8,24 @@ import { getPathForPage, getTopicPath } from "../utils/routes";
 interface TopicPageProps {
   topicDefinition: TopicDefinition;
   posts: Post[];
+  isFollowingTopic: boolean;
   savedIds: number[];
   likedIds: number[];
+  onToggleTopicFollow: (topic: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
 }
 
-export function TopicPage({ topicDefinition, posts, savedIds, likedIds, onToggleSave, onToggleLike }: TopicPageProps) {
+export function TopicPage({
+  topicDefinition,
+  posts,
+  isFollowingTopic,
+  savedIds,
+  likedIds,
+  onToggleTopicFollow,
+  onToggleSave,
+  onToggleLike,
+}: TopicPageProps) {
   const relatedTopics = topicDefinitions.filter((topic) => topic.slug !== topicDefinition.slug);
 
   return (
@@ -31,6 +43,12 @@ export function TopicPage({ topicDefinition, posts, savedIds, likedIds, onToggle
           <div className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-3 text-emerald-200">
             {posts.length} related post{posts.length === 1 ? "" : "s"}
           </div>
+          <FollowButton
+            isFollowing={isFollowingTopic}
+            followLabel="Follow topic"
+            followingLabel="Following topic"
+            onClick={() => onToggleTopicFollow(topicDefinition.name)}
+          />
           <Link
             to={getPathForPage("feed")}
             className="rounded-2xl border border-white/10 px-4 py-3 text-neutral-200 transition hover:border-white/20 hover:bg-white/5"

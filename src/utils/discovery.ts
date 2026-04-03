@@ -86,3 +86,32 @@ export function getMatchingPosts(posts: Post[], selectedInterests: string[]) {
 
   return posts.filter((post) => (topicWeights.get(post.topic) ?? 0) > 0);
 }
+
+export function sortPostsFollowing(posts: Post[], followedTopics: string[], followedAuthors: string[]) {
+  const indexedPosts = posts.map((post, index) => {
+    const topicScore = followedTopics.includes(post.topic) ? 2 : 0;
+    const authorScore = followedAuthors.includes(post.username) ? 3 : 0;
+
+    return {
+      index,
+      post,
+      score: authorScore + topicScore,
+    };
+  });
+
+  return indexedPosts
+    .sort((left, right) => {
+      if (right.score !== left.score) {
+        return right.score - left.score;
+      }
+
+      return left.index - right.index;
+    })
+    .map((item) => item.post);
+}
+
+export function getFollowingPosts(posts: Post[], followedTopics: string[], followedAuthors: string[]) {
+  return posts.filter(
+    (post) => followedTopics.includes(post.topic) || followedAuthors.includes(post.username)
+  );
+}

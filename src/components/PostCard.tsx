@@ -1,7 +1,7 @@
 import { Link, useLocation } from "react-router";
 import { Bookmark, BookmarkCheck, Heart } from "lucide-react";
 import type { Post } from "../types/parabloo";
-import { getPostPath, getPostRouteState, getRouteFromLocation, getTopicPath } from "../utils/routes";
+import { getAuthorPath, getPostPath, getPostRouteState, getRouteFromLocation, getTopicPath } from "../utils/routes";
 
 interface PostCardProps {
   post: Post;
@@ -37,8 +37,14 @@ export function PostCard({ post, isSaved, isLiked, onToggleSave, onToggleLike }:
       <p className="mt-3 text-sm leading-6 text-neutral-400">{post.preview}</p>
       <div className="mt-6 flex flex-wrap items-center gap-3 text-sm text-neutral-400">
         <div className="mr-2">
-          <div className="text-neutral-200">{post.author}</div>
-          <div>{post.username}</div>
+          <Link to={getAuthorPath(post.username)} className="text-neutral-200 hover:text-white">
+            {post.author}
+          </Link>
+          <div>
+            <Link to={getAuthorPath(post.username)} className="hover:text-white">
+              {post.username}
+            </Link>
+          </div>
         </div>
         <button
           onClick={() => onToggleSave(post.id)}

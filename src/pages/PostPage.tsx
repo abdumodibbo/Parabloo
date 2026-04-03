@@ -1,10 +1,11 @@
 import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Bookmark, BookmarkCheck, Heart, PenSquare, Trash2 } from "lucide-react";
+import { FollowButton } from "../components/FollowButton";
 import { currentUser } from "../data/parablooData";
 import { splitParagraphs } from "../utils/text";
 import type { Comment, Post } from "../types/parabloo";
-import { getBackLabel, getBackPath, getEditPostPath, getPostPath, getPostRouteState, getTopicPath } from "../utils/routes";
+import { getAuthorPath, getBackLabel, getBackPath, getEditPostPath, getPostPath, getPostRouteState, getTopicPath } from "../utils/routes";
 
 interface PostPageProps {
   post: Post | null;
@@ -13,8 +14,12 @@ interface PostPageProps {
   savedIds: number[];
   likedIds: number[];
   isOwnedByCurrentUser: boolean;
+  isFollowingAuthor: boolean;
+  isFollowingTopic: boolean;
   deleteFallbackPath?: string;
   onAddComment: (postId: number, body: string) => void;
+  onToggleAuthorFollow: (username: string) => void;
+  onToggleTopicFollow: (topic: string) => void;
   onToggleSave: (id: number) => void;
   onToggleLike: (id: number) => void;
   onDeletePost: (id: number, fallbackPath?: string) => void;
@@ -27,8 +32,12 @@ export function PostPage({
   savedIds,
   likedIds,
   isOwnedByCurrentUser,
+  isFollowingAuthor,
+  isFollowingTopic,
   deleteFallbackPath = "/profile",
   onAddComment,
+  onToggleAuthorFollow,
+  onToggleTopicFollow,
   onToggleSave,
   onToggleLike,
   onDeletePost,
@@ -70,8 +79,26 @@ export function PostPage({
           <h1 className="max-w-4xl text-3xl font-semibold tracking-tight sm:text-4xl">{post.title}</h1>
 
           <div className="mt-5 flex flex-wrap items-center gap-4 text-sm text-neutral-400">
-            <div className="text-neutral-200">{post.author}</div>
-            <div>{post.username}</div>
+            <Link to={getAuthorPath(post.username)} className="text-neutral-200 hover:text-white">
+              {post.author}
+            </Link>
+            <Link to={getAuthorPath(post.username)} className="hover:text-white">
+              {post.username}
+            </Link>
+            {!isOwnedByCurrentUser && (
+              <FollowButton
+                isFollowing={isFollowingAuthor}
+                followLabel="Follow author"
+                followingLabel="Following author"
+                onClick={() => onToggleAuthorFollow(post.username)}
+              />
+            )}
+            <FollowButton
+              isFollowing={isFollowingTopic}
+              followLabel="Follow topic"
+              followingLabel="Following topic"
+              onClick={() => onToggleTopicFollow(post.topic)}
+            />
             <button
               onClick={() => onToggleSave(post.id)}
               className="inline-flex items-center gap-2 rounded-xl border border-white/10 px-3 py-2 hover:bg-white/5"

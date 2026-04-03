@@ -4,12 +4,14 @@ import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { topics } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
-import { getPreferredTopicWeights, sortPostsForYou } from "../utils/discovery";
+import { getFollowingPosts, getPreferredTopicWeights, sortPostsFollowing, sortPostsForYou } from "../utils/discovery";
 import { getTopicPath } from "../utils/routes";
 
 interface FeedPageProps {
   posts: Post[];
   selectedInterests: string[];
+  followedTopics: string[];
+  followedAuthors: string[];
   savedIds: number[];
   likedIds: number[];
   onToggleSave: (id: number) => void;
@@ -17,11 +19,13 @@ interface FeedPageProps {
   setCurrentPage: (page: CurrentPage) => void;
 }
 
-type FeedView = "for-you" | "all-posts";
+type FeedView = "for-you" | "following" | "all-posts";
 
 export function FeedPage({
   posts,
   selectedInterests,
+  followedTopics,
+  followedAuthors,
   savedIds,
   likedIds,
   onToggleSave,
@@ -49,12 +53,17 @@ export function FeedPage({
       return sortPostsForYou(matchingPosts, selectedInterests);
     }
 
+    if (feedView === "following") {
+      return sortPostsFollowing(matchingPosts, followedTopics, followedAuthors);
+    }
+
     return matchingPosts;
-  }, [feedView, posts, query, selectedInterests, selectedTopic]);
+  }, [feedView, followedAuthors, followedTopics, posts, query, selectedInterests, selectedTopic]);
 
   const matchingTopicNames = Array.from(preferredTopicWeights.entries())
     .sort((left, right) => right[1] - left[1])
     .map(([topic]) => topic);
+  const followingMatches = getFollowingPosts(posts, followedTopics, followedAuthors);
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
@@ -90,6 +99,7 @@ export function FeedPage({
         <div className="flex flex-wrap gap-3">
           {[
             { key: "for-you" as const, label: "For You" },
+            { key: "following" as const, label: "Following" },
             { key: "all-posts" as const, label: "All Posts" },
           ].map((view) => (
             <button
@@ -106,6 +116,48 @@ export function FeedPage({
           ))}
         </div>
       </div>
+
+      {feedView === "following" && (
+        <div className="mb-6 grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-5">
+            <div className="text-sm font-medium text-white">Followed authors</div>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {followedAuthors.length > 0 ? (
+                followedAuthors.map((author) => (
+                  <div key={author} className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-100">
+                    {author}
+                  </div>
+                ))
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-neutral-300">
+                  Follow authors from post pages to tune this view.
+                </div>
+              )}
+            </div>
+          </div>
+
+          <div className="rounded-[28px] border border-white/10 bg-white/[0.03] p-5">
+            <div className="text-sm font-medium text-white">Followed topics</div>
+            <div className="mt-3 flex flex-wrap gap-3">
+              {followedTopics.length > 0 ? (
+                followedTopics.map((topic) => (
+                  <Link
+                    key={topic}
+                    to={getTopicPath(topic)}
+                    className="rounded-2xl border border-emerald-500/20 bg-emerald-500/10 px-4 py-2.5 text-sm text-emerald-100 transition hover:opacity-90"
+                  >
+                    {topic}
+                  </Link>
+                ))
+              ) : (
+                <div className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-sm text-neutral-300">
+                  Follow topics from topic and post pages to tune this view.
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {feedView === "for-you" && (
         <div className="mb-6">
@@ -180,6 +232,8 @@ export function FeedPage({
               <p className="mt-2 text-sm text-neutral-400">
                 {feedView === "for-you"
                   ? "Try another topic filter, search term, or adjust your onboarding interests."
+                  : feedView === "following"
+                    ? "Follow some authors or topics, or try another topic filter."
                   : "Try another topic or change your search."}
               </p>
             </div>
@@ -187,6 +241,16 @@ export function FeedPage({
         </div>
 
         <aside className="space-y-4">
+          {feedView === "following" && (
+            <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+              <div className="text-sm font-medium text-white">Following signal</div>
+              <p className="mt-3 text-sm leading-6 text-neutral-400">
+                {followingMatches.length > 0
+                  ? `${followingMatches.length} posts currently match the authors and topics you follow.`
+                  : "You are not following any authors or topics yet."}
+              </p>
+            </div>
+          )}
           <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
             <div className="text-sm font-medium text-white">Your discovery signal</div>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-neutral-400">

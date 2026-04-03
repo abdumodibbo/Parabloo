@@ -26,6 +26,14 @@ export function getPostPath(id: number | string): string {
   return `/post/${id}`;
 }
 
+export function normalizeUsername(username: string): string {
+  return username.replace(/^@/, "").toLowerCase();
+}
+
+export function getAuthorPath(username: string): string {
+  return `/author/${encodeURIComponent(normalizeUsername(username))}`;
+}
+
 export function getTopicPath(topic: string): string {
   const topicMatch = topicDefinitions.find(
     (topicDefinition) =>
@@ -71,6 +79,7 @@ export function getBackPath(state: unknown, fallback = "/explore"): string {
 
 export function getBackLabel(path: string): string {
   if (path === "/") return "Back home";
+  if (path.startsWith("/author/")) return "Back to author";
   if (path === "/saved") return "Back to saved";
   if (path === "/profile") return "Back to profile";
   if (path === "/preferences") return "Back to preferences";

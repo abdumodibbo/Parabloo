@@ -30,6 +30,8 @@ export interface Comment {
 }
 
 export type CommentsByPost = Record<number, Comment[]>;
+export type FollowedTopics = string[];
+export type FollowedAuthors = string[];
 
 export interface QuestAction {
   label: string;

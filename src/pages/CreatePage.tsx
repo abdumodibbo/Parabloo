@@ -1,12 +1,15 @@
 import { useEffect, useState } from "react";
 import { PenSquare, Sparkles } from "lucide-react";
+import { useBeforeUnload, useBlocker, useNavigate } from "react-router";
 import { contentTypes, questActions, topics } from "../data/parablooData";
 import { makePreview } from "../utils/text";
+import { areDraftsEqual, clearDraft, getDraftStorageKey, loadDraft, persistDraft } from "../utils/drafts";
+import { getPostPath } from "../utils/routes";
 import type { Post, PublishInput, QuestAction, QuestActionKey } from "../types/parabloo";
 
 interface CreatePageProps {
   initialPost?: Post | null;
-  onSubmit: (input: PublishInput) => void;
+  onSubmit: (input: PublishInput) => number;
 }
 
 const defaultDraft = {
@@ -35,23 +38,75 @@ function getDraftValues(post?: Post | null) {
 
 export function CreatePage({ initialPost, onSubmit }: CreatePageProps) {
   const isEditing = Boolean(initialPost);
-  const draftValues = getDraftValues(initialPost);
-  const [title, setTitle] = useState(draftValues.title);
-  const [type, setType] = useState(draftValues.type);
-  const [topic, setTopic] = useState(draftValues.topic);
-  const [body, setBody] = useState(draftValues.body);
+  const navigate = useNavigate();
+  const baseDraft = getDraftValues(initialPost);
+  const draftStorageKey = getDraftStorageKey(initialPost?.id);
+  const savedDraft = loadDraft(draftStorageKey);
+  const initialDraft = savedDraft ?? baseDraft;
+  const [title, setTitle] = useState(initialDraft.title);
+  const [type, setType] = useState(initialDraft.type);
+  const [topic, setTopic] = useState(initialDraft.topic);
+  const [body, setBody] = useState(initialDraft.body);
+  const [lastSavedDraft, setLastSavedDraft] = useState<PublishInput>(initialDraft);
   const [activeQuest, setActiveQuest] = useState<QuestActionKey>("thesis");
+  const [pendingNavigationPostId, setPendingNavigationPostId] = useState<number | null>(null);
 
-  useEffect(() => {
-    const nextDraft = getDraftValues(initialPost);
-    setTitle(nextDraft.title);
-    setType(nextDraft.type);
-    setTopic(nextDraft.topic);
-    setBody(nextDraft.body);
-    setActiveQuest("thesis");
-  }, [initialPost]);
+  const currentDraft: PublishInput = { title, type, topic, body };
+  const hasUnsavedChanges = pendingNavigationPostId === null && !areDraftsEqual(currentDraft, lastSavedDraft);
+  const blocker = useBlocker(hasUnsavedChanges);
 
   const questResult = questActions[activeQuest];
+
+  useBeforeUnload(
+    (event) => {
+      if (!hasUnsavedChanges) {
+        return;
+      }
+
+      persistDraft(draftStorageKey, currentDraft, baseDraft);
+      event.preventDefault();
+      event.returnValue = "";
+    },
+    { capture: true }
+  );
+
+  useEffect(() => {
+    if (!hasUnsavedChanges) {
+      return;
+    }
+
+    const timeoutId = window.setTimeout(() => {
+      persistDraft(draftStorageKey, currentDraft, baseDraft);
+      setLastSavedDraft(currentDraft);
+    }, 500);
+
+    return () => window.clearTimeout(timeoutId);
+  }, [baseDraft, currentDraft, draftStorageKey, hasUnsavedChanges]);
+
+  useEffect(() => {
+    if (blocker.state !== "blocked") {
+      return;
+    }
+
+    const shouldLeave = window.confirm("You have unsaved changes. Leave this page?");
+
+    if (shouldLeave) {
+      persistDraft(draftStorageKey, currentDraft, baseDraft);
+      setLastSavedDraft(currentDraft);
+      blocker.proceed();
+      return;
+    }
+
+    blocker.reset();
+  }, [baseDraft, blocker, currentDraft, draftStorageKey]);
+
+  useEffect(() => {
+    if (pendingNavigationPostId === null) {
+      return;
+    }
+
+    navigate(getPostPath(pendingNavigationPostId));
+  }, [navigate, pendingNavigationPostId]);
 
   const applyQuestSuggestion = () => {
     if (activeQuest === "thesis") {
@@ -71,6 +126,13 @@ export function CreatePage({ initialPost, onSubmit }: CreatePageProps) {
     }
   };
 
+  const handleSubmit = () => {
+    const nextPostId = onSubmit(currentDraft);
+    clearDraft(draftStorageKey);
+    setLastSavedDraft(currentDraft);
+    setPendingNavigationPostId(nextPostId);
+  };
+
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
       <div className="mb-8 flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
@@ -85,12 +147,23 @@ export function CreatePage({ initialPost, onSubmit }: CreatePageProps) {
               : "Use Quest to sharpen your thesis, test assumptions, and build a cleaner post before you publish."}
           </p>
         </div>
-        <button
-          onClick={() => onSubmit({ title, type, topic, body })}
-          className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-medium text-neutral-950"
-        >
-          <PenSquare className="h-4 w-4" /> {isEditing ? "Save changes" : "Publish draft"}
-        </button>
+        <div className="flex flex-wrap items-center gap-3">
+          <div
+            className={`rounded-2xl border px-4 py-2 text-sm ${
+              hasUnsavedChanges
+                ? "border-amber-500/20 bg-amber-500/10 text-amber-100"
+                : "border-emerald-500/20 bg-emerald-500/10 text-emerald-200"
+            }`}
+          >
+            {hasUnsavedChanges ? "Unsaved changes" : "Draft saved"}
+          </div>
+          <button
+            onClick={handleSubmit}
+            className="inline-flex items-center gap-2 rounded-2xl bg-emerald-400 px-5 py-3 text-sm font-medium text-neutral-950"
+          >
+            <PenSquare className="h-4 w-4" /> {isEditing ? "Save changes" : "Publish draft"}
+          </button>
+        </div>
       </div>
 
       <div className="grid gap-8 xl:grid-cols-[minmax(0,1fr)_360px]">

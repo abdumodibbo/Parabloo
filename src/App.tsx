@@ -115,8 +115,7 @@ export default function ParablooPrototype() {
             : post
         )
       );
-      navigate(getPostPath(editingPost.id));
-      return;
+      return editingPost.id;
     }
 
     const newId = Math.max(...posts.map((post) => post.id)) + 1;
@@ -134,7 +133,7 @@ export default function ParablooPrototype() {
     };
 
     setPosts((prev) => [newPost, ...prev]);
-    navigate(getPostPath(newId));
+    return newId;
   };
 
   const deleteOwnedPost = (id: number, fallbackPath = "/profile") => {

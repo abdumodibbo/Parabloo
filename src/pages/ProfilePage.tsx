@@ -1,0 +1,91 @@
+import { User } from "lucide-react";
+import { currentUser } from "../data/parablooData";
+import { StatPill } from "../components/StatPill";
+import type { CurrentPage, Post } from "../types/parabloo";
+
+interface ProfilePageProps {
+  currentUserPosts: Post[];
+  savedCount: number;
+  likedCount: number;
+  onOpenPost: (id: number) => void;
+  setCurrentPage: (page: CurrentPage) => void;
+}
+
+export function ProfilePage({ currentUserPosts, savedCount, likedCount, onOpenPost, setCurrentPage }: ProfilePageProps) {
+  return (
+    <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
+      <div className="rounded-[32px] border border-white/10 bg-gradient-to-br from-white/5 to-transparent p-8 lg:p-10">
+        <div className="flex flex-col gap-6 lg:flex-row lg:items-center lg:justify-between">
+          <div className="flex items-start gap-5">
+            <div className="flex h-20 w-20 items-center justify-center rounded-[28px] border border-emerald-500/20 bg-emerald-500/10 text-2xl font-semibold text-emerald-300">
+              A
+            </div>
+            <div>
+              <div className="inline-flex items-center gap-2 rounded-full border border-white/10 px-3 py-1 text-xs text-neutral-300">
+                <User className="h-3.5 w-3.5" /> {currentUser.role}
+              </div>
+              <h1 className="mt-3 text-3xl font-semibold tracking-tight">{currentUser.name}</h1>
+              <div className="mt-1 text-sm text-neutral-400">{currentUser.username}</div>
+              <p className="mt-4 max-w-2xl text-sm leading-6 text-neutral-300">{currentUser.bio}</p>
+            </div>
+          </div>
+
+          <div className="grid w-full max-w-md grid-cols-3 gap-3">
+            <StatPill label="Posts" value={currentUserPosts.length} />
+            <StatPill label="Saved" value={savedCount} />
+            <StatPill label="Liked" value={likedCount} />
+          </div>
+        </div>
+      </div>
+
+      <div className="mt-8 grid gap-8 xl:grid-cols-[1fr_320px]">
+        <section className="space-y-4">
+          <div className="flex items-center justify-between">
+            <h2 className="text-xl font-semibold">Published posts</h2>
+            <button onClick={() => setCurrentPage("create")} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 hover:bg-white/5">
+              New post
+            </button>
+          </div>
+
+          {currentUserPosts.length > 0 ? (
+            currentUserPosts.map((post) => (
+              <article key={post.id} className="rounded-[28px] border border-white/10 bg-neutral-900 p-6">
+                <div className="mb-3 flex flex-wrap gap-2 text-xs">
+                  <span className="rounded-full bg-emerald-500/10 px-2.5 py-1 text-emerald-300">{post.type}</span>
+                  <span className="rounded-full border border-white/10 px-2.5 py-1 text-neutral-300">{post.topic}</span>
+                </div>
+                <button className="text-left text-xl font-semibold tracking-tight text-white hover:text-emerald-200" onClick={() => onOpenPost(post.id)}>
+                  {post.title}
+                </button>
+                <p className="mt-3 text-sm leading-6 text-neutral-400">{post.preview}</p>
+              </article>
+            ))
+          ) : (
+            <div className="rounded-[28px] border border-dashed border-white/10 bg-white/[0.03] p-10 text-center">
+              <div className="text-lg font-medium text-white">No posts yet.</div>
+              <p className="mt-2 text-sm text-neutral-400">When you publish on Parabloo, your work appears here.</p>
+            </div>
+          )}
+        </section>
+
+        <aside className="space-y-4">
+          <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+            <div className="text-sm font-medium text-white">Profile focus</div>
+            <ul className="mt-4 space-y-3 text-sm leading-6 text-neutral-400">
+              <li>Macro and Nigeria-focused analysis</li>
+              <li>Early-stage creator building a finance voice</li>
+              <li>Interested in structure over fast takes</li>
+            </ul>
+          </div>
+
+          <div className="rounded-[28px] border border-emerald-500/20 bg-emerald-500/10 p-6">
+            <div className="text-sm font-medium text-emerald-200">Creator advantage</div>
+            <p className="mt-3 text-sm leading-6 text-neutral-200">
+              Parabloo helps early finance writers publish more credibly before they already have a large audience somewhere else.
+            </p>
+          </div>
+        </aside>
+      </div>
+    </div>
+  );
+}

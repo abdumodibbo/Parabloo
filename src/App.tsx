@@ -1,4 +1,5 @@
-import { type ReactNode, useState } from "react";
+import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
+import { useState } from "react";
 import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
 import { CreatePage } from "./pages/CreatePage";
@@ -8,22 +9,63 @@ import { OnboardingPage } from "./pages/OnboardingPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
-import type { CurrentPage, PublishInput } from "./types/parabloo";
+import type { CurrentPage, Post, PublishInput } from "./types/parabloo";
+import { getCurrentPageFromPath, getPathForPage, getPostPath } from "./utils/routes";
 import { makePreview, runSmokeTests } from "./utils/text";
 
 runSmokeTests();
 
+interface PostRouteProps {
+  posts: Post[];
+  savedIds: number[];
+  likedIds: number[];
+  onOpenPost: (id: number) => void;
+  onToggleSave: (id: number) => void;
+  onToggleLike: (id: number) => void;
+  setCurrentPage: (page: CurrentPage) => void;
+}
+
+function PostRoute({ posts, savedIds, likedIds, onOpenPost, onToggleSave, onToggleLike, setCurrentPage }: PostRouteProps) {
+  const params = useParams();
+  const postId = Number(params.id);
+  const selectedPost = posts.find((post) => post.id === postId) || posts[0] || null;
+  const selectedPostId = selectedPost?.id ?? postId;
+  const relatedPosts = posts.filter((post) => post.id !== selectedPostId).slice(0, 3);
+
+  return (
+    <PostPage
+      post={selectedPost}
+      relatedPosts={relatedPosts}
+      savedIds={savedIds}
+      likedIds={likedIds}
+      onOpenPost={onOpenPost}
+      onToggleSave={onToggleSave}
+      onToggleLike={onToggleLike}
+      setCurrentPage={setCurrentPage}
+    />
+  );
+}
+
 export default function ParablooPrototype() {
-  const [currentPage, setCurrentPage] = useState<CurrentPage>("home");
   const [posts, setPosts] = useState(starterPosts);
-  const [selectedPostId, setSelectedPostId] = useState(starterPosts[0].id);
   const [savedIds, setSavedIds] = useState([2, 7]);
   const [likedIds, setLikedIds] = useState([1, 4]);
   const [selectedInterests, setSelectedInterests] = useState(["Macroeconomics", "FX", "Policy"]);
+  const navigate = useNavigate();
+  const location = useLocation();
+  const currentPage = getCurrentPageFromPath(location.pathname);
 
   const openPost = (id: number) => {
-    setSelectedPostId(id);
-    setCurrentPage("post");
+    navigate(getPostPath(id));
+  };
+
+  const setCurrentPage = (page: CurrentPage) => {
+    if (page === "post") {
+      navigate(getPostPath(posts[0]?.id ?? 1));
+      return;
+    }
+
+    navigate(getPathForPage(page));
   };
 
   const toggleSave = (id: number) => {
@@ -60,97 +102,96 @@ export default function ParablooPrototype() {
     };
 
     setPosts((prev) => [newPost, ...prev]);
-    setSelectedPostId(newId);
-    setCurrentPage("post");
+    navigate(getPostPath(newId));
   };
 
-  const selectedPost = posts.find((post) => post.id === selectedPostId) || posts[0];
-  const relatedPosts = posts.filter((post) => post.id !== selectedPostId).slice(0, 3);
   const savedPosts = posts.filter((post) => savedIds.includes(post.id));
   const currentUserPosts = posts.filter((post) => post.username === currentUser.username);
 
-  let content: ReactNode = null;
-
-  switch (currentPage) {
-    case "home":
-      content = (
-        <HomePage
-          posts={posts}
-          onOpenPost={openPost}
-          onToggleSave={toggleSave}
-          onToggleLike={toggleLike}
-          savedIds={savedIds}
-          likedIds={likedIds}
-          setCurrentPage={setCurrentPage}
+  return (
+    <AppShell currentPage={currentPage} setCurrentPage={setCurrentPage}>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomePage
+              posts={posts}
+              onOpenPost={openPost}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
+              savedIds={savedIds}
+              likedIds={likedIds}
+              setCurrentPage={setCurrentPage}
+            />
+          }
         />
-      );
-      break;
-    case "feed":
-      content = (
-        <FeedPage
-          posts={posts}
-          savedIds={savedIds}
-          likedIds={likedIds}
-          onOpenPost={openPost}
-          onToggleSave={toggleSave}
-          onToggleLike={toggleLike}
-          setCurrentPage={setCurrentPage}
+        <Route
+          path="/explore"
+          element={
+            <FeedPage
+              posts={posts}
+              savedIds={savedIds}
+              likedIds={likedIds}
+              onOpenPost={openPost}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
+              setCurrentPage={setCurrentPage}
+            />
+          }
         />
-      );
-      break;
-    case "post":
-      content = (
-        <PostPage
-          post={selectedPost}
-          relatedPosts={relatedPosts}
-          savedIds={savedIds}
-          likedIds={likedIds}
-          onOpenPost={openPost}
-          onToggleSave={toggleSave}
-          onToggleLike={toggleLike}
-          setCurrentPage={setCurrentPage}
+        <Route
+          path="/saved"
+          element={
+            <SavedPage
+              savedPosts={savedPosts}
+              onOpenPost={openPost}
+              likedIds={likedIds}
+              savedIds={savedIds}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
+              setCurrentPage={setCurrentPage}
+            />
+          }
         />
-      );
-      break;
-    case "saved":
-      content = (
-        <SavedPage
-          savedPosts={savedPosts}
-          onOpenPost={openPost}
-          likedIds={likedIds}
-          savedIds={savedIds}
-          onToggleSave={toggleSave}
-          onToggleLike={toggleLike}
-          setCurrentPage={setCurrentPage}
+        <Route
+          path="/profile"
+          element={
+            <ProfilePage
+              currentUserPosts={currentUserPosts}
+              savedCount={savedIds.length}
+              likedCount={likedIds.length}
+              onOpenPost={openPost}
+              setCurrentPage={setCurrentPage}
+            />
+          }
         />
-      );
-      break;
-    case "profile":
-      content = (
-        <ProfilePage
-          currentUserPosts={currentUserPosts}
-          savedCount={savedIds.length}
-          likedCount={likedIds.length}
-          onOpenPost={openPost}
-          setCurrentPage={setCurrentPage}
+        <Route path="/create" element={<CreatePage onPublish={publishPost} />} />
+        <Route
+          path="/post/:id"
+          element={
+            <PostRoute
+              posts={posts}
+              savedIds={savedIds}
+              likedIds={likedIds}
+              onOpenPost={openPost}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
+              setCurrentPage={setCurrentPage}
+            />
+          }
         />
-      );
-      break;
-    case "create":
-      content = <CreatePage onPublish={publishPost} />;
-      break;
-    case "onboarding":
-      content = (
-        <OnboardingPage
-          selectedInterests={selectedInterests}
-          setSelectedInterests={setSelectedInterests}
-          setCurrentPage={setCurrentPage}
+        <Route
+          path="/onboarding"
+          element={
+            <OnboardingPage
+              selectedInterests={selectedInterests}
+              setSelectedInterests={setSelectedInterests}
+              setCurrentPage={setCurrentPage}
+            />
+          }
         />
-      );
-      break;
-    default:
-      content = null;
-  }
-
-  return <AppShell currentPage={currentPage} setCurrentPage={setCurrentPage}>{content}</AppShell>;
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+    </AppShell>
+  );
 }

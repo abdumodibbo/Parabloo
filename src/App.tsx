@@ -1,5 +1,4 @@
 import { Navigate, Route, Routes, useLocation, useNavigate, useParams } from "react-router";
-import { useState } from "react";
 import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
 import { CreatePage } from "./pages/CreatePage";
@@ -11,6 +10,7 @@ import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
 import type { CurrentPage, Post, PublishInput } from "./types/parabloo";
 import { getCurrentPageFromPath, getPathForPage, getPostPath } from "./utils/routes";
+import { useLocalStorageState } from "./utils/storage";
 import { makePreview, runSmokeTests } from "./utils/text";
 
 runSmokeTests();
@@ -47,10 +47,10 @@ function PostRoute({ posts, savedIds, likedIds, onOpenPost, onToggleSave, onTogg
 }
 
 export default function ParablooPrototype() {
-  const [posts, setPosts] = useState(starterPosts);
-  const [savedIds, setSavedIds] = useState([2, 7]);
-  const [likedIds, setLikedIds] = useState([1, 4]);
-  const [selectedInterests, setSelectedInterests] = useState(["Macroeconomics", "FX", "Policy"]);
+  const [posts, setPosts] = useLocalStorageState("parabloo.posts", starterPosts);
+  const [savedIds, setSavedIds] = useLocalStorageState("parabloo.savedIds", [2, 7]);
+  const [likedIds, setLikedIds] = useLocalStorageState("parabloo.likedIds", [1, 4]);
+  const [selectedInterests, setSelectedInterests] = useLocalStorageState("parabloo.selectedInterests", ["Macroeconomics", "FX", "Policy"]);
   const navigate = useNavigate();
   const location = useLocation();
   const currentPage = getCurrentPageFromPath(location.pathname);

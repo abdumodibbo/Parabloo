@@ -13,6 +13,7 @@ const pagePathMap: Record<RoutedPage, string> = {
   feed: "/explore",
   saved: "/saved",
   profile: "/profile",
+  preferences: "/preferences",
   create: "/create",
   onboarding: "/onboarding",
 };
@@ -72,6 +73,7 @@ export function getBackLabel(path: string): string {
   if (path === "/") return "Back home";
   if (path === "/saved") return "Back to saved";
   if (path === "/profile") return "Back to profile";
+  if (path === "/preferences") return "Back to preferences";
   if (path === "/create") return "Back to create";
   if (path === "/onboarding") return "Back to onboarding";
   if (path.startsWith("/topic/")) return "Back to topic";

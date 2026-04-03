@@ -6,6 +6,7 @@ import { FeedPage } from "./pages/FeedPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 import { OnboardingPage } from "./pages/OnboardingPage";
+import { PreferencesPage } from "./pages/PreferencesPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
@@ -298,6 +299,15 @@ export default function ParablooPrototype() {
               likedCount={likedIds.length}
               setCurrentPage={setCurrentPage}
               onDeletePost={deleteOwnedPost}
+            />
+          }
+        />
+        <Route
+          path="/preferences"
+          element={
+            <PreferencesPage
+              selectedInterests={selectedInterests}
+              setSelectedInterests={setSelectedInterests}
             />
           }
         />

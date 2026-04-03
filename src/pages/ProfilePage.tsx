@@ -3,7 +3,7 @@ import { PenSquare, Trash2, User } from "lucide-react";
 import { currentUser } from "../data/parablooData";
 import { StatPill } from "../components/StatPill";
 import type { CurrentPage, Post } from "../types/parabloo";
-import { getEditPostPath, getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
+import { getEditPostPath, getPathForPage, getPostPath, getPostRouteState, getRouteFromLocation } from "../utils/routes";
 
 interface ProfilePageProps {
   currentUserPosts: Post[];
@@ -47,9 +47,17 @@ export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurre
         <section className="space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-semibold">Published posts</h2>
-            <button onClick={() => setCurrentPage("create")} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 hover:bg-white/5">
-              New post
-            </button>
+            <div className="flex flex-wrap gap-3">
+              <Link
+                to={getPathForPage("preferences")}
+                className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
+              >
+                Preferences
+              </Link>
+              <button onClick={() => setCurrentPage("create")} className="rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 hover:bg-white/5">
+                New post
+              </button>
+            </div>
           </div>
 
           {currentUserPosts.length > 0 ? (
@@ -94,6 +102,19 @@ export function ProfilePage({ currentUserPosts, savedCount, likedCount, setCurre
         </section>
 
         <aside className="space-y-4">
+          <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
+            <div className="text-sm font-medium text-white">Discovery preferences</div>
+            <p className="mt-3 text-sm leading-6 text-neutral-400">
+              Update your interests to change what appears in Home recommendations and your Explore For You view.
+            </p>
+            <Link
+              to={getPathForPage("preferences")}
+              className="mt-4 inline-flex rounded-xl border border-white/10 px-4 py-2 text-sm text-neutral-200 transition hover:bg-white/5"
+            >
+              Open preferences
+            </Link>
+          </div>
+
           <div className="rounded-[28px] border border-white/10 bg-white/5 p-6">
             <div className="text-sm font-medium text-white">Profile focus</div>
             <ul className="mt-4 space-y-3 text-sm leading-6 text-neutral-400">

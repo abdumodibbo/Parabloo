@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bookmark, Compass, Home, PenSquare, Search, User } from "lucide-react";
+import { Bell, Bookmark, Compass, Home, PenSquare, Search, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import type { CurrentPage } from "../types/parabloo";
 import { getPathForPage } from "../utils/routes";
@@ -13,6 +13,7 @@ export function AppShell({ children }: AppShellProps) {
     { page: "home", label: "Home", icon: Home },
     { page: "feed", label: "Explore", icon: Compass },
     { page: "search", label: "Search", icon: Search },
+    { page: "activity", label: "Activity", icon: Bell },
     { page: "saved", label: "Saved", icon: Bookmark },
     { page: "profile", label: "Profile", icon: User },
     { page: "create", label: "Create", icon: PenSquare },

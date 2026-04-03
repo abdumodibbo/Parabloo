@@ -63,21 +63,20 @@ export function AuthorProfilePage({
               <StatPill label="Reactions" value={totalReactions} />
             </div>
             <div className="flex flex-wrap gap-3">
-              {isCurrentUser ? (
+              {isCurrentUser && (
                 <Link
                   to={getPathForPage("profile")}
                   className="rounded-2xl border border-white/10 px-4 py-2.5 text-sm font-medium text-neutral-200 transition hover:bg-white/5"
                 >
                   Open your profile
                 </Link>
-              ) : (
-                <FollowButton
-                  isFollowing={isFollowingAuthor}
-                  followLabel="Follow author"
-                  followingLabel="Following author"
-                  onClick={() => onToggleAuthorFollow(authorUsername)}
-                />
               )}
+              <FollowButton
+                isFollowing={isFollowingAuthor}
+                followLabel={isCurrentUser ? "Follow public profile" : "Follow author"}
+                followingLabel={isCurrentUser ? "Following public profile" : "Following author"}
+                onClick={() => onToggleAuthorFollow(authorUsername)}
+              />
             </div>
           </div>
         </div>

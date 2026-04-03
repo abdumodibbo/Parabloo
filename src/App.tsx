@@ -2,6 +2,7 @@ import { Route, Routes, useLocation, useNavigate, useParams } from "react-router
 import { AppShell } from "./components/AppShell";
 import { currentUser, starterPosts } from "./data/parablooData";
 import { AuthorProfilePage } from "./pages/AuthorProfilePage";
+import { ActivityPage } from "./pages/ActivityPage";
 import { CreatePage } from "./pages/CreatePage";
 import { DashboardPage } from "./pages/DashboardPage";
 import { FeedPage } from "./pages/FeedPage";
@@ -15,7 +16,7 @@ import { SavedPage } from "./pages/SavedPage";
 import { SearchPage } from "./pages/SearchPage";
 import { TopicPage } from "./pages/TopicPage";
 import { getTopicDefinitionBySlug } from "./data/topicMetadata";
-import type { CommentsByPost, CurrentPage, FollowedAuthors, FollowedTopics, Post, PublishInput } from "./types/parabloo";
+import type { ActivityFeed, ActivityType, CommentsByPost, CurrentPage, FollowedAuthors, FollowedTopics, Post, PublishInput } from "./types/parabloo";
 import { getBackPath, getPathForPage, getPostPath, normalizeUsername } from "./utils/routes";
 import { useLocalStorageState } from "./utils/storage";
 import { makePreview, runSmokeTests } from "./utils/text";
@@ -167,6 +168,7 @@ function AuthorRoute({
 export default function ParablooPrototype() {
   const [posts, setPosts] = useLocalStorageState("parabloo.posts", starterPosts);
   const [commentsByPost, setCommentsByPost] = useLocalStorageState<CommentsByPost>("parabloo.comments", {});
+  const [activities, setActivities] = useLocalStorageState<ActivityFeed>("parabloo.activity", []);
   const [followedTopics, setFollowedTopics] = useLocalStorageState<FollowedTopics>("parabloo.followedTopics", []);
   const [followedAuthors, setFollowedAuthors] = useLocalStorageState<FollowedAuthors>("parabloo.followedAuthors", []);
   const [savedIds, setSavedIds] = useLocalStorageState("parabloo.savedIds", [2, 7]);
@@ -182,6 +184,27 @@ export default function ParablooPrototype() {
       : null;
   const hasEditIntent = editParam !== null;
 
+  const addActivity = (type: ActivityType, options: { postTitle?: string; authorName?: string; authorUsername?: string } = {}) => {
+    const createdAtMs = Date.now();
+    const createdAt = new Intl.DateTimeFormat(undefined, {
+      dateStyle: "medium",
+      timeStyle: "short",
+    }).format(createdAtMs);
+
+    setActivities((prev) => [
+      {
+        id: prev.length > 0 ? Math.max(...prev.map((activity) => activity.id)) + 1 : 1,
+        type,
+        createdAt,
+        createdAtMs,
+        postTitle: options.postTitle,
+        authorName: options.authorName,
+        authorUsername: options.authorUsername,
+      },
+      ...prev,
+    ]);
+  };
+
   const setCurrentPage = (page: CurrentPage) => {
     if (page === "post") {
       navigate(getPostPath(posts[0]?.id ?? 1));
@@ -196,6 +219,7 @@ export default function ParablooPrototype() {
   };
 
   const toggleLike = (id: number) => {
+    const post = posts.find((item) => item.id === id);
     const liked = likedIds.includes(id);
     setLikedIds((prev) => (liked ? prev.filter((item) => item !== id) : [...prev, id]));
     setPosts((prev) =>
@@ -205,6 +229,10 @@ export default function ParablooPrototype() {
           : post
       )
     );
+
+    if (!liked && post?.username === currentUser.username) {
+      addActivity("like", { postTitle: post.title });
+    }
   };
 
   const toggleTopicFollow = (topic: string) => {
@@ -214,13 +242,19 @@ export default function ParablooPrototype() {
   };
 
   const toggleAuthorFollow = (username: string) => {
-    if (username === currentUser.username) {
-      return;
-    }
+    const authorPost = posts.find((post) => post.username === username);
+    const isFollowing = followedAuthors.includes(username);
 
     setFollowedAuthors((prev) =>
       prev.includes(username) ? prev.filter((item) => item !== username) : [...prev, username]
     );
+
+    if (!isFollowing && username === currentUser.username) {
+      addActivity("follow", {
+        authorName: authorPost?.author ?? currentUser.name,
+        authorUsername: username,
+      });
+    }
   };
 
   const submitPost = ({ title, type, topic, body }: PublishInput) => {
@@ -294,6 +328,7 @@ export default function ParablooPrototype() {
 
   const addComment = (postId: number, body: string) => {
     const trimmedBody = body.trim();
+    const post = posts.find((item) => item.id === postId);
 
     if (trimmedBody === "") {
       return;
@@ -322,6 +357,10 @@ export default function ParablooPrototype() {
         ],
       };
     });
+
+    if (post?.username === currentUser.username) {
+      addActivity("comment", { postTitle: post.title });
+    }
   };
 
   const savedPosts = posts.filter((post) => savedIds.includes(post.id));
@@ -381,6 +420,7 @@ export default function ParablooPrototype() {
             />
           }
         />
+        <Route path="/activity" element={<ActivityPage activities={activities} />} />
         <Route
           path="/search"
           element={

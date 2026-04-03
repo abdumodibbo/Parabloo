@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { Bookmark, Compass, Home, PenSquare, User } from "lucide-react";
+import { Bookmark, Compass, Home, PenSquare, Search, User } from "lucide-react";
 import { Link, NavLink } from "react-router";
 import type { CurrentPage } from "../types/parabloo";
 import { getPathForPage } from "../utils/routes";
@@ -12,6 +12,7 @@ export function AppShell({ children }: AppShellProps) {
   const navItems: Array<{ page: Exclude<CurrentPage, "post" | "onboarding">; label: string; icon: typeof Home }> = [
     { page: "home", label: "Home", icon: Home },
     { page: "feed", label: "Explore", icon: Compass },
+    { page: "search", label: "Search", icon: Search },
     { page: "saved", label: "Saved", icon: Bookmark },
     { page: "profile", label: "Profile", icon: User },
     { page: "create", label: "Create", icon: PenSquare },

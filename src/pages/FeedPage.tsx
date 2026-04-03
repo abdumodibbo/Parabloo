@@ -1,11 +1,12 @@
 import { Link } from "react-router";
 import { useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import { ArrowRight, Search, Sparkles } from "lucide-react";
 import { topics } from "../data/parablooData";
 import { PostCard } from "../components/PostCard";
 import type { CurrentPage, Post } from "../types/parabloo";
 import { getFollowingPosts, getPreferredTopicWeights, sortPostsFollowing, sortPostsForYou } from "../utils/discovery";
-import { getTopicPath } from "../utils/routes";
+import { getSearchPath, getTopicPath } from "../utils/routes";
 
 interface FeedPageProps {
   posts: Post[];
@@ -32,21 +33,19 @@ export function FeedPage({
   onToggleLike,
   setCurrentPage,
 }: FeedPageProps) {
+  const navigate = useNavigate();
   const [feedView, setFeedView] = useState<FeedView>("for-you");
   const [selectedTopic, setSelectedTopic] = useState("All");
-  const [query, setQuery] = useState("");
+  const [searchQuery, setSearchQuery] = useState("");
   const preferredTopicWeights = useMemo(
     () => getPreferredTopicWeights(selectedInterests),
     [selectedInterests]
   );
 
   const filteredPosts = useMemo(() => {
-    const lower = query.toLowerCase().trim();
     const matchingPosts = posts.filter((post) => {
       const topicMatch = selectedTopic === "All" || post.topic === selectedTopic;
-      const text = `${post.title} ${post.preview} ${post.author} ${post.topic}`.toLowerCase();
-      const queryMatch = lower === "" || text.includes(lower);
-      return topicMatch && queryMatch;
+      return topicMatch;
     });
 
     if (feedView === "for-you") {
@@ -58,12 +57,17 @@ export function FeedPage({
     }
 
     return matchingPosts;
-  }, [feedView, followedAuthors, followedTopics, posts, query, selectedInterests, selectedTopic]);
+  }, [feedView, followedAuthors, followedTopics, posts, selectedInterests, selectedTopic]);
 
   const matchingTopicNames = Array.from(preferredTopicWeights.entries())
     .sort((left, right) => right[1] - left[1])
     .map(([topic]) => topic);
   const followingMatches = getFollowingPosts(posts, followedTopics, followedAuthors);
+
+  const handleSearchSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    navigate(getSearchPath({ q: searchQuery }));
+  };
 
   return (
     <div className="mx-auto max-w-7xl px-6 py-10 lg:px-8">
@@ -76,15 +80,31 @@ export function FeedPage({
           </p>
         </div>
 
-        <div className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 lg:min-w-[340px]">
+        <form
+          onSubmit={handleSearchSubmit}
+          className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/5 px-4 py-3 lg:min-w-[340px]"
+        >
           <Search className="h-4 w-4 text-neutral-400" />
           <input
-            value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            value={searchQuery}
+            onChange={(event) => setSearchQuery(event.target.value)}
             placeholder="Search posts, authors, or topics"
             className="w-full bg-transparent text-sm text-white outline-none placeholder:text-neutral-500"
           />
-        </div>
+          <button type="submit" className="rounded-xl bg-white px-3 py-2 text-xs font-medium text-neutral-950">
+            Search
+          </button>
+        </form>
+      </div>
+
+      <div className="mb-6 flex flex-wrap items-center gap-3 text-sm">
+        <Link
+          to={getSearchPath()}
+          className="rounded-2xl border border-white/10 bg-white/5 px-4 py-2.5 text-neutral-200 transition hover:border-white/20 hover:bg-white/10"
+        >
+          Open full search
+        </Link>
+        <span className="text-neutral-500">Search keeps query and filters in the URL for refreshable links.</span>
       </div>
 
       <div className="mb-6 flex flex-col gap-4 rounded-[28px] border border-white/10 bg-white/[0.03] p-5 lg:flex-row lg:items-center lg:justify-between">
@@ -231,10 +251,10 @@ export function FeedPage({
               <div className="text-lg font-medium text-white">No posts match this view yet.</div>
               <p className="mt-2 text-sm text-neutral-400">
                 {feedView === "for-you"
-                  ? "Try another topic filter, search term, or adjust your onboarding interests."
+                  ? "Try another topic filter, open search, or adjust your onboarding interests."
                   : feedView === "following"
-                    ? "Follow some authors or topics, or try another topic filter."
-                  : "Try another topic or change your search."}
+                    ? "Follow some authors or topics, try another topic filter, or open search."
+                  : "Try another topic or open the full search page."}
               </p>
             </div>
           )}

@@ -11,6 +11,7 @@ export interface PostRouteState {
 const pagePathMap: Record<RoutedPage, string> = {
   home: "/",
   feed: "/explore",
+  search: "/search",
   saved: "/saved",
   profile: "/profile",
   preferences: "/preferences",
@@ -24,6 +25,34 @@ export function getPathForPage(page: RoutedPage): string {
 
 export function getPostPath(id: number | string): string {
   return `/post/${id}`;
+}
+
+interface SearchPathOptions {
+  q?: string;
+  topic?: string;
+  type?: string;
+}
+
+export function getSearchPath(options?: SearchPathOptions): string {
+  const searchParams = new URLSearchParams();
+  const query = options?.q?.trim() ?? "";
+  const topic = options?.topic?.trim() ?? "";
+  const type = options?.type?.trim() ?? "";
+
+  if (query !== "") {
+    searchParams.set("q", query);
+  }
+
+  if (topic !== "" && topic !== "All") {
+    searchParams.set("topic", topic);
+  }
+
+  if (type !== "" && type !== "All") {
+    searchParams.set("type", type);
+  }
+
+  const search = searchParams.toString();
+  return search === "" ? "/search" : `/search?${search}`;
 }
 
 export function normalizeUsername(username: string): string {
@@ -80,6 +109,7 @@ export function getBackPath(state: unknown, fallback = "/explore"): string {
 export function getBackLabel(path: string): string {
   if (path === "/") return "Back home";
   if (path.startsWith("/author/")) return "Back to author";
+  if (path.startsWith("/search")) return "Back to search";
   if (path === "/saved") return "Back to saved";
   if (path === "/profile") return "Back to profile";
   if (path === "/preferences") return "Back to preferences";

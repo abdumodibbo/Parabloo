@@ -11,6 +11,7 @@ import { PreferencesPage } from "./pages/PreferencesPage";
 import { PostPage } from "./pages/PostPage";
 import { ProfilePage } from "./pages/ProfilePage";
 import { SavedPage } from "./pages/SavedPage";
+import { SearchPage } from "./pages/SearchPage";
 import { TopicPage } from "./pages/TopicPage";
 import { getTopicDefinitionBySlug } from "./data/topicMetadata";
 import type { CommentsByPost, CurrentPage, FollowedAuthors, FollowedTopics, Post, PublishInput } from "./types/parabloo";
@@ -368,6 +369,18 @@ export default function ParablooPrototype() {
               onToggleSave={toggleSave}
               onToggleLike={toggleLike}
               setCurrentPage={setCurrentPage}
+            />
+          }
+        />
+        <Route
+          path="/search"
+          element={
+            <SearchPage
+              posts={posts}
+              savedIds={savedIds}
+              likedIds={likedIds}
+              onToggleSave={toggleSave}
+              onToggleLike={toggleLike}
             />
           }
         />

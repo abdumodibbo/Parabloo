@@ -1,5 +1,6 @@
 import { Link, useLocation } from "react-router";
 import { Bookmark, BookmarkCheck, Heart } from "lucide-react";
+import { ShareButton } from "./ShareButton";
 import type { Post } from "../types/parabloo";
 import { getAuthorPath, getPostPath, getPostRouteState, getRouteFromLocation, getTopicPath } from "../utils/routes";
 
@@ -58,6 +59,7 @@ export function PostCard({ post, isSaved, isLiked, onToggleSave, onToggleLike }:
         >
           <Heart className={`h-4 w-4 ${isLiked ? "fill-emerald-300 text-emerald-300" : ""}`} /> {post.reactions}
         </button>
+        <ShareButton postId={post.id} />
       </div>
     </article>
   );

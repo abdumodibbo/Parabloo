@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link, useLocation, useNavigate } from "react-router";
 import { Bookmark, BookmarkCheck, Heart, PenSquare, Trash2 } from "lucide-react";
 import { FollowButton } from "../components/FollowButton";
+import { ShareButton } from "../components/ShareButton";
 import { currentUser } from "../data/parablooData";
 import { splitParagraphs } from "../utils/text";
 import type { Comment, Post } from "../types/parabloo";
@@ -111,6 +112,7 @@ export function PostPage({
             >
               <Heart className={`h-4 w-4 ${likedIds.includes(post.id) ? "fill-emerald-300 text-emerald-300" : ""}`} /> {post.reactions}
             </button>
+            <ShareButton postId={post.id} />
             {isOwnedByCurrentUser && (
               <>
                 <Link
